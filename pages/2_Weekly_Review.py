@@ -33,14 +33,24 @@ def _week_multiplier(week_idx: int, slot: int) -> float:
     return 0.9 + frac * 0.2
 
 def _snap_sunday(d: date) -> date:
-    days_since_sunday = d.weekday() + 1 if d.weekday() != 6 else 0
+    days_since_sunday = (d.weekday() + 1) % 7
     return d - timedelta(days=days_since_sunday)
+
+def _last_completed_sunday() -> date:
+    """Most recent Sunday that started a week whose Saturday has already passed."""
+    today = date.today()
+    days_since_sunday = (today.weekday() + 1) % 7
+    last_sunday = today - timedelta(days=days_since_sunday)
+    # Week ending = last_sunday + 6; complete only if that Saturday <= today
+    if last_sunday + timedelta(days=6) <= today:
+        return last_sunday
+    return last_sunday - timedelta(days=7)
 
 # ─── Week picker ──────────────────────────────────────────────────────────────
 st.title("Weekly Business Review")
 
 if "wr_week_start" not in st.session_state:
-    st.session_state.wr_week_start = BASE_SUNDAY
+    st.session_state.wr_week_start = _last_completed_sunday()
 
 col_w1, col_w2, col_w3 = st.columns([2, 2, 4])
 with col_w1:
@@ -86,14 +96,20 @@ m1  = _week_multiplier(week_idx, 1)
 m2  = _week_multiplier(week_idx, 2)
 m3  = _week_multiplier(week_idx, 3)
 
-total_bookings_cw = round(kpis["totalBookings_cw"] * scale["revenue"] * m0)
-total_bookings_pw = round(kpis["totalBookings_pw"] * scale["revenue"] * m1)
-total_revenue_cw  = round(kpis["totalRevenue_cw"]  * scale["revenue"] * m0)
-total_revenue_pw  = round(kpis["totalRevenue_pw"]  * scale["revenue"] * m1)
-all_users_cw      = round(kpis["allUsers_cw"]       * scale["volume"]  * m2)
-all_users_pw      = round(kpis["allUsers_pw"]       * scale["volume"]  * m3)
-new_users_cw      = round(kpis["newUsers_cw"]       * scale["volume"]  * m2)
-new_users_pw      = round(kpis["newUsers_pw"]       * scale["volume"]  * m3)
+def _kv(field, sub):
+    v = kpis.get(field, {})
+    if isinstance(v, dict):
+        return v.get(sub, 0)
+    return v
+
+total_bookings_cw = round(_kv("totalBookings", "current") * scale["revenue"] * m0)
+total_bookings_pw = round(_kv("totalBookings", "previous") * scale["revenue"] * m1)
+total_revenue_cw  = round(_kv("totalRevenue",  "current") * scale["revenue"] * m0)
+total_revenue_pw  = round(_kv("totalRevenue",  "previous") * scale["revenue"] * m1)
+all_users_cw      = round(_kv("activeUsers",   "current") * scale["volume"]  * m2)
+all_users_pw      = round(_kv("activeUsers",   "previous") * scale["volume"] * m3)
+new_users_cw      = round(_kv("newUsers",      "current") * scale["volume"]  * m2)
+new_users_pw      = round(_kv("newUsers",      "previous") * scale["volume"] * m3)
 
 def _wow(cw, pw):
     return round((cw - pw) / pw * 100, 1) if pw else 0.0

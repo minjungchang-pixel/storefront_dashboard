@@ -253,14 +253,15 @@ st.subheader("Region Performance Summary — Weekly Bookings")
 region_data = WEEKLY_REVIEW_DATA.get("weeklyRegionData", [])
 if region_data:
     df_reg = pd.DataFrame(region_data)
-    if "bookings_cw" in df_reg.columns and "bookings_pw" in df_reg.columns:
-        df_reg["CW Bookings"] = (df_reg["bookings_cw"] * scale["revenue"] * wm).round(0).astype(int)
-        df_reg["WoW%"] = ((df_reg["bookings_cw"] - df_reg["bookings_pw"]) / df_reg["bookings_pw"] * 100).round(1)
-        df_reg = df_reg.sort_values("CW Bookings", ascending=True)
+    # weeklyRegionData has fields: region, bookings, wowChange
+    if "bookings" in df_reg.columns:
+        df_reg["Bookings"] = (df_reg["bookings"] * scale["revenue"] * wm).round(0).astype(int)
+        df_reg["WoW%"]     = df_reg.get("wowChange", 0)
+        df_reg = df_reg.sort_values("Bookings", ascending=True)
         fig_reg = go.Figure()
         fig_reg.add_trace(go.Bar(
-            y=df_reg["region"] if "region" in df_reg.columns else df_reg.index,
-            x=df_reg["CW Bookings"],
+            y=df_reg["region"],
+            x=df_reg["Bookings"],
             orientation="h",
             marker_color="#1565c0",
             text=df_reg["WoW%"].apply(lambda v: f"{v:+.1f}%"),
