@@ -96,7 +96,14 @@ def _wow(cw, pw):
 
 # ── Live data (DuckDB) ────────────────────────────────────────────────────────
 _WEEKLY_METRICS_SQL = """
-WITH eth_booking AS (
+WITH
+-- CAST(DATE_TRUNC(...) AS DATE) so we can subtract integers (DATE - int → DATE)
+week_bounds AS (
+    SELECT
+        CAST(DATE_TRUNC('week', CURRENT_DATE + INTERVAL '1' DAY) AS DATE) - 92 AS date_start,
+        CAST(DATE_TRUNC('week', CURRENT_DATE + INTERVAL '1' DAY) AS DATE) - 2  AS date_end
+),
+eth_booking AS (
     SELECT
         order_week AS week,
         'Booking' AS type,
@@ -104,9 +111,9 @@ WITH eth_booking AS (
         COUNT(DISTINCT buyer_id) AS all_buyer_cnt,
         COUNT(DISTINCT CASE WHEN daily_new_users_flag_order = 1 THEN buyer_id END) AS new_buyer_cnt,
         SUM(sub_total) AS value
-    FROM metrics.order_product
-    WHERE order_day >= DATE_TRUNC('week', CURRENT_DATE + 1) - 8 - 12 * 7
-      AND order_day <= DATE_TRUNC('week', CURRENT_DATE + 1) - 2
+    FROM metrics.order_product, week_bounds
+    WHERE order_day >= date_start
+      AND order_day <= date_end
       AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
       AND sales_region_title NOT LIKE '%MG%'
     GROUP BY 1,2,3
@@ -119,9 +126,9 @@ eth_revenue AS (
         NULL AS all_buyer_cnt,
         NULL AS new_buyer_cnt,
         SUM(sub_total) AS value
-    FROM metrics.order_product
-    WHERE delivery_day >= DATE_TRUNC('week', CURRENT_DATE + 1) - 8 - 12 * 7
-      AND delivery_day <= DATE_TRUNC('week', CURRENT_DATE + 1) - 2
+    FROM metrics.order_product, week_bounds
+    WHERE delivery_day >= date_start
+      AND delivery_day <= date_end
       AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
       AND sales_region_title NOT LIKE '%MG%'
     GROUP BY 1,2,3
@@ -131,9 +138,9 @@ company_booking AS (
            COUNT(DISTINCT buyer_id) AS all_buyer_cnt,
            COUNT(DISTINCT CASE WHEN daily_new_users_flag_order = 1 THEN buyer_id END) AS new_buyer_cnt,
            SUM(sub_total) AS value
-    FROM metrics.order_product
-    WHERE order_day >= DATE_TRUNC('week', CURRENT_DATE + 1) - 8 - 12 * 7
-      AND order_day <= DATE_TRUNC('week', CURRENT_DATE + 1) - 2
+    FROM metrics.order_product, week_bounds
+    WHERE order_day >= date_start
+      AND order_day <= date_end
       AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
       AND sales_region_title NOT LIKE '%MG%'
     GROUP BY 1, 2, 3
@@ -143,9 +150,9 @@ company_revenue AS (
            NULL AS all_buyer_cnt,
            NULL AS new_buyer_cnt,
            SUM(sub_total) AS value
-    FROM metrics.order_product
-    WHERE delivery_day >= DATE_TRUNC('week', CURRENT_DATE + 1) - 8 - 12 * 7
-      AND delivery_day <= DATE_TRUNC('week', CURRENT_DATE + 1) - 2
+    FROM metrics.order_product, week_bounds
+    WHERE delivery_day >= date_start
+      AND delivery_day <= date_end
       AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
       AND sales_region_title NOT LIKE '%MG%'
     GROUP BY 1, 2, 3
