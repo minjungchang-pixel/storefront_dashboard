@@ -6,6 +6,7 @@ from data.mock_data import (
     STOREFRONT_ELEMENT_DETAILS, ETHNICITY_SCALES,
 )
 from components.ethnicity_filter import render_ethnicity_filter, get_scale
+from data.db import query_df
 
 st.set_page_config(page_title="Booking Tracker", layout="wide")
 
@@ -123,3 +124,87 @@ for alert in alerts_sorted:
             )
             fig2.update_layout(coloraxis_showscale=False, height=260)
             st.plotly_chart(fig2, use_container_width=True)
+
+# ─── Live Data Demo ───────────────────────────────────────────────────────────
+st.divider()
+st.subheader("Live Data — Real Orders (metrics.order_product)")
+st.caption("Data pulled live from DuckDB on every page load. Cached 5 min.")
+
+# Build WHERE clause from current ethnicity selection
+eth_filter = ""
+if ethnicity != "Total":
+    eth_filter = f"AND ethnicity_user = '{ethnicity}'"
+
+# ── KPI: last 30 days orders + revenue ────────────────────────────────────────
+df_kpi = query_df(f"""
+    SELECT
+        COUNT(DISTINCT order_id)          AS total_orders,
+        ROUND(SUM(sub_total), 0)          AS total_revenue,
+        COUNT(DISTINCT buyer_id)          AS unique_buyers
+    FROM metrics.order_product
+    WHERE order_day >= CURRENT_DATE - INTERVAL 30 DAY
+      {eth_filter}
+""")
+
+lc1, lc2, lc3 = st.columns(3)
+lc1.metric("Orders (30d)",       f"{int(df_kpi['total_orders'].iloc[0]):,}")
+lc2.metric("Revenue (30d)",      f"${int(df_kpi['total_revenue'].iloc[0]):,}")
+lc3.metric("Unique Buyers (30d)",f"{int(df_kpi['unique_buyers'].iloc[0]):,}")
+
+# ── Chart: daily orders last 30 days ─────────────────────────────────────────
+df_daily = query_df(f"""
+    SELECT
+        order_day,
+        COUNT(DISTINCT order_id) AS orders,
+        ROUND(SUM(sub_total), 0) AS revenue
+    FROM metrics.order_product
+    WHERE order_day >= CURRENT_DATE - INTERVAL 30 DAY
+      {eth_filter}
+    GROUP BY order_day
+    ORDER BY order_day
+""")
+
+if not df_daily.empty:
+    fig_live = px.line(
+        df_daily, x="order_day", y=["orders", "revenue"],
+        markers=True,
+        title="Daily Orders & Revenue — Last 30 Days (Live)",
+        labels={"value": "", "order_day": "", "variable": ""},
+        color_discrete_map={"orders": "#2e7d32", "revenue": "#1565c0"},
+    )
+    fig_live.update_layout(height=320, legend_title="")
+    st.plotly_chart(fig_live, use_container_width=True)
+
+# ── Table: orders by region ───────────────────────────────────────────────────
+st.markdown("#### Orders by Region (Last 30 Days)")
+df_region = query_df(f"""
+    SELECT
+        sales_region_title                AS region,
+        COUNT(DISTINCT order_id)          AS orders,
+        ROUND(SUM(sub_total), 0)          AS revenue,
+        COUNT(DISTINCT buyer_id)          AS buyers
+    FROM metrics.order_product
+    WHERE order_day >= CURRENT_DATE - INTERVAL 30 DAY
+      AND sales_region_title IS NOT NULL
+      {eth_filter}
+    GROUP BY sales_region_title
+    ORDER BY orders DESC
+""")
+st.dataframe(df_region, use_container_width=True, hide_index=True)
+
+# ── Table: orders by category ─────────────────────────────────────────────────
+st.markdown("#### Orders by Category (Last 30 Days)")
+df_cat = query_df(f"""
+    SELECT
+        parent_category                   AS category,
+        COUNT(DISTINCT order_id)          AS orders,
+        ROUND(SUM(sub_total), 0)          AS revenue
+    FROM metrics.order_product
+    WHERE order_day >= CURRENT_DATE - INTERVAL 30 DAY
+      AND parent_category IS NOT NULL
+      {eth_filter}
+    GROUP BY parent_category
+    ORDER BY orders DESC
+    LIMIT 15
+""")
+st.dataframe(df_cat, use_container_width=True, hide_index=True)
