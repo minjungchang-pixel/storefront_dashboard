@@ -157,6 +157,12 @@ def _fetch_weekly_metrics(cw_monday_str: str, pw_monday_str: str):
     """
     return query_df(sql)
 
+# Week multipliers (used by mock fallback and regional breakdown mock data)
+m0 = _week_multiplier(week_idx, 0)
+m1 = _week_multiplier(week_idx, 1)
+m2 = _week_multiplier(week_idx, 2)
+m3 = _week_multiplier(week_idx, 3)
+
 # DB order_week / delivery_week are Sunday-based — same as the week picker
 cw_sunday = week_start
 pw_sunday = week_start - timedelta(days=7)
@@ -185,10 +191,6 @@ try:
 except Exception as _live_err:
     # ── Fallback: mock data with week multiplier ──────────────────────────────
     kpis = WEEKLY_REVIEW_DATA["weeklyKPIs"]
-    m0 = _week_multiplier(week_idx, 0)
-    m1 = _week_multiplier(week_idx, 1)
-    m2 = _week_multiplier(week_idx, 2)
-    m3 = _week_multiplier(week_idx, 3)
 
     def _kv(field, sub):
         v = kpis.get(field, {})
