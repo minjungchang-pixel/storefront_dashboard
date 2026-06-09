@@ -157,13 +157,13 @@ def _fetch_weekly_metrics(cw_monday_str: str, pw_monday_str: str):
     """
     return query_df(sql)
 
-# DB weeks are Monday-based; our picker is Sunday-based → Monday = Sunday + 1 day
-cw_monday = week_start + timedelta(days=1)
-pw_monday = cw_monday - timedelta(days=7)
+# DB order_week / delivery_week are Sunday-based — same as the week picker
+cw_sunday = week_start
+pw_sunday = week_start - timedelta(days=7)
 
 _live_data_source = None
 try:
-    df_m = _fetch_weekly_metrics(str(cw_monday), str(pw_monday))
+    df_m = _fetch_weekly_metrics(str(cw_sunday), str(pw_sunday))
     db_eth = _ETHNICITY_TO_DB.get(ethnicity, "Company")
     df_eth = df_m[df_m["ethnicity_user"] == db_eth].copy()
     df_eth["week_date"] = pd.to_datetime(df_eth["week"]).dt.date
@@ -172,15 +172,15 @@ try:
         sub = df_eth[(df_eth["week_date"] == wk) & (df_eth["type"] == typ)]
         return float(sub[col].fillna(0).sum())
 
-    total_bookings_cw = _sum(cw_monday, "Booking", "value")
-    total_bookings_pw = _sum(pw_monday, "Booking", "value")
-    total_revenue_cw  = _sum(cw_monday, "Revenue", "value")
-    total_revenue_pw  = _sum(pw_monday, "Revenue", "value")
-    all_users_cw      = int(_sum(cw_monday, "Booking", "all_buyer_cnt"))
-    all_users_pw      = int(_sum(pw_monday, "Booking", "all_buyer_cnt"))
-    new_users_cw      = int(_sum(cw_monday, "Booking", "new_buyer_cnt"))
-    new_users_pw      = int(_sum(pw_monday, "Booking", "new_buyer_cnt"))
-    _live_data_source = f"🟢 Live · CW: {cw_monday}  |  PW: {pw_monday}"
+    total_bookings_cw = _sum(cw_sunday, "Booking", "value")
+    total_bookings_pw = _sum(pw_sunday, "Booking", "value")
+    total_revenue_cw  = _sum(cw_sunday, "Revenue", "value")
+    total_revenue_pw  = _sum(pw_sunday, "Revenue", "value")
+    all_users_cw      = int(_sum(cw_sunday, "Booking", "all_buyer_cnt"))
+    all_users_pw      = int(_sum(pw_sunday, "Booking", "all_buyer_cnt"))
+    new_users_cw      = int(_sum(cw_sunday, "Booking", "new_buyer_cnt"))
+    new_users_pw      = int(_sum(pw_sunday, "Booking", "new_buyer_cnt"))
+    _live_data_source = f"🟢 Live · CW: {cw_sunday}  |  PW: {pw_sunday}"
 
 except Exception as _live_err:
     # ── Fallback: mock data with week multiplier ──────────────────────────────
