@@ -2,15 +2,14 @@ import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
 from datetime import date, timedelta
-from data.mock_data import PROMOTION_PRODUCTS, PROMOTION_TREND_DATA
+from data.mock_data import PROMOTION_PRODUCTS, PROMOTION_TREND_DATA, TOP_SELLING_SKUS_BY_ETHNICITY
 from components.ethnicity_filter import render_ethnicity_filter
 
 st.set_page_config(page_title="Promotion Tracking", layout="wide")
 
 st.title("Promotion Tracking")
 
-# Ethnicity bar (cosmetic, matches original — no scaling applied to promo data)
-render_ethnicity_filter()
+ethnicity = render_ethnicity_filter(label_overrides={"Total": "Company/Total"})
 
 # ─── Week picker ──────────────────────────────────────────────────────────────
 today = date(2026, 5, 18)
@@ -38,7 +37,32 @@ col1, col2, col3, col4 = st.columns(4)
 col1.metric("Total Booking $",    f"${total_actual:,}",    delta=f"{delta_pct(total_actual, total_forecast):+.1f}% vs forecast")
 col2.metric("Total Qty",          f"{total_qty_act:,}",    delta=f"{delta_pct(total_qty_act, total_qty_fct):+.1f}% vs forecast")
 col3.metric("Avg Actual GM%",     f"{avg_gm_act:.1f}%",   delta=f"{avg_gm_act - avg_gm_fct:+.1f}pp vs forecast")
-col4.metric("Products Tracked",   f"{len(PROMOTION_PRODUCTS)}")
+avg_atc = round(sum(p["firstATCPercent"] for p in PROMOTION_PRODUCTS) / len(PROMOTION_PRODUCTS), 2)
+col4.metric("Avg 1st ATC%", f"{avg_atc:.2f}%")
+
+st.divider()
+
+# ─── Top Selling SKUs by Ethnicity ────────────────────────────────────────────
+skus_eth = ethnicity if ethnicity in TOP_SELLING_SKUS_BY_ETHNICITY else "Total"
+skus_title = f"Top Selling SKUs — {skus_eth}"
+
+with st.expander(f"🟢 {skus_title}", expanded=True):
+    sku_rows = TOP_SELLING_SKUS_BY_ETHNICITY.get(skus_eth, [])
+    if sku_rows:
+        df_sku = pd.DataFrame(sku_rows)
+        df_sku["Rev $"] = df_sku["rev"].apply(lambda v: f"${v:,}")
+        df_sku["Rev%"] = df_sku["revPercent"].apply(lambda v: f"{v:.1f}%")
+        df_sku["PGM%"] = df_sku["pgm"].apply(lambda v: f"{v:.1f}%")
+        df_sku["Pen%"] = df_sku["pen"].apply(lambda v: f"{v:.1f}%")
+        df_sku["Weekly PA"] = df_sku["weeklyPA"].apply(lambda v: f"{v:.1f}")
+        df_sku["i90 PA"] = df_sku["i90PA"].apply(lambda v: f"{v:.1f}")
+        st.dataframe(
+            df_sku[["sku", "productName", "division", "Rev $", "Rev%", "qty", "pgm", "buyers", "Pen%", "Weekly PA", "i90 PA"]].rename(columns={
+                "sku": "SKU", "productName": "Product", "division": "Division",
+                "qty": "Qty", "pgm": "PGM%", "buyers": "Buyers",
+            }),
+            hide_index=True, use_container_width=True,
+        )
 
 st.divider()
 

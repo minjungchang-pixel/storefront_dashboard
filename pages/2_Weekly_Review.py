@@ -1,191 +1,325 @@
-import streamlit as st
-import pandas as pd
-import plotly.express as px
+import math
 from datetime import date, timedelta
-from data.mock_data import (
-    WEEKLY_REVIEW_DATA, WEEKLY_REGIONAL_REVENUE,
-    WEEKLY_REGIONAL_CATEGORIES, WEEKLY_REGIONAL_USERS,
-    WEEKLY_REGIONAL_USER_CATEGORIES,
-)
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+from plotly.subplots import make_subplots
+
 from components.ethnicity_filter import render_ethnicity_filter, get_scale
+from data.mock_data import (
+    WEEKLY_REVIEW_DATA,
+    WEEKLY_REGIONAL_REVENUE,
+    WEEKLY_REGIONAL_CATEGORIES,
+    WEEKLY_REGIONAL_USERS,
+    WEEKLY_REGIONAL_USER_CATEGORIES,
+    WEEKLY_DAILY_BOOKING_TREND,
+    WEEKLY_DAILY_REVENUE_TREND,
+    WEEKLY_DAILY_ACTIVE_USERS_TREND,
+    WEEKLY_DAILY_NEW_USERS_TREND,
+    TRAFFIC_CHANNEL_DATA,
+    STOREFRONT_BREAKDOWN_DATA,
+    ACTIVE_USER_DRILLDOWN,
+)
 
-st.set_page_config(page_title="Weekly Review", layout="wide")
+st.set_page_config(page_title="Weekly Business Review", layout="wide")
 
+# ─── BASE_SUNDAY & week multiplier ────────────────────────────────────────────
+BASE_SUNDAY = date(2026, 5, 11)
+
+def _week_multiplier(week_idx: int, slot: int) -> float:
+    x = math.sin(week_idx * 7 + slot + 1) * 10000
+    frac = x - math.floor(x)
+    return 0.9 + frac * 0.2
+
+def _snap_sunday(d: date) -> date:
+    days_since_sunday = d.weekday() + 1 if d.weekday() != 6 else 0
+    return d - timedelta(days=days_since_sunday)
+
+# ─── Week picker ──────────────────────────────────────────────────────────────
 st.title("Weekly Business Review")
+
+if "wr_week_start" not in st.session_state:
+    st.session_state.wr_week_start = BASE_SUNDAY
+
+col_w1, col_w2, col_w3 = st.columns([2, 2, 4])
+with col_w1:
+    raw_start = st.date_input("Week Start (Sunday)", value=st.session_state.wr_week_start)
+    snapped = _snap_sunday(raw_start)
+    if snapped != st.session_state.wr_week_start:
+        st.session_state.wr_week_start = snapped
+        st.rerun()
+    week_start = st.session_state.wr_week_start
+    week_end   = week_start + timedelta(days=6)
+with col_w2:
+    st.date_input("Week End", value=week_end, disabled=True)
+with col_w3:
+    st.caption(f"Week of {week_start.strftime('%b %d')} – {week_end.strftime('%b %d, %Y')}")
+
+week_idx = (BASE_SUNDAY - week_start).days // 7
 
 ethnicity = render_ethnicity_filter(label_overrides={"Total": "Company"})
 scale = get_scale(ethnicity)
 
-# ─── Week picker ──────────────────────────────────────────────────────────────
-today = date.today()
-# Snap to previous Sunday
-days_since_sunday = (today.weekday() + 1) % 7
-current_sunday = today - timedelta(days=days_since_sunday)
-default_sunday = current_sunday - timedelta(days=7)
+# ─── KPI state ────────────────────────────────────────────────────────────────
+if "wr_active_kpi" not in st.session_state:
+    st.session_state.wr_active_kpi = None   # "bookings" | "revenue"
+if "wr_user_panel" not in st.session_state:
+    st.session_state.wr_user_panel = None   # "active" | "new"
+if "wr_user_sub" not in st.session_state:
+    st.session_state.wr_user_sub = "all"    # all / active / dormant / new
+if "wr_breakdown_tab" not in st.session_state:
+    st.session_state.wr_breakdown_tab = "channel"  # channel | storefront
+if "wr_expanded_region" not in st.session_state:
+    st.session_state.wr_expanded_region = None
+if "wr_expanded_user_region" not in st.session_state:
+    st.session_state.wr_expanded_user_region = None
+if "wr_expanded_channel_row" not in st.session_state:
+    st.session_state.wr_expanded_channel_row = None
+if "wr_expanded_cat_key" not in st.session_state:
+    st.session_state.wr_expanded_cat_key = None
 
-selected_date = st.date_input("Select week (Sunday start)", value=default_sunday)
-# Snap to nearest Sunday
-wd = (selected_date.weekday() + 1) % 7
-week_start = selected_date - timedelta(days=wd)
-week_label = f"Week of {week_start.strftime('%b %d, %Y')}"
-st.caption(f"Showing: {week_label}")
-
-st.divider()
-
-# ─── Scaled KPIs ──────────────────────────────────────────────────────────────
+# ─── KPI calculations ─────────────────────────────────────────────────────────
 kpis = WEEKLY_REVIEW_DATA["weeklyKPIs"]
+m0  = _week_multiplier(week_idx, 0)
+m1  = _week_multiplier(week_idx, 1)
+m2  = _week_multiplier(week_idx, 2)
+m3  = _week_multiplier(week_idx, 3)
 
-total_bookings_cw = round(kpis["totalBookings"]["current"] * scale["volume"])
-total_bookings_pw = round(kpis["totalBookings"]["previous"] * scale["volume"])
-total_revenue_cw  = round(kpis["totalRevenue"]["current"]  * scale["revenue"])
-total_revenue_pw  = round(kpis["totalRevenue"]["previous"]  * scale["revenue"])
-avg_ctr_cw        = round(kpis["avgCTR"]["current"] * scale["ctr"], 2)
-avg_ctr_pw        = round(kpis["avgCTR"]["previous"] * scale["ctr"], 2)
-avg_cvr_cw        = round(kpis["avgCVR"]["current"] * scale["cvr"], 2)
-avg_cvr_pw        = round(kpis["avgCVR"]["previous"] * scale["cvr"], 2)
-active_users_cw   = round(kpis["activeUsers"]["current"]  * scale["volume"])
-active_users_pw   = round(kpis["activeUsers"]["previous"]  * scale["volume"])
-new_users_cw      = round(kpis["newUsers"]["current"]     * scale["volume"])
-new_users_pw      = round(kpis["newUsers"]["previous"]     * scale["volume"])
-dormant_users_cw  = round(kpis["dormantUsers"]["current"] * scale["volume"])
-dormant_users_pw  = round(kpis["dormantUsers"]["previous"] * scale["volume"])
+total_bookings_cw = round(kpis["totalBookings_cw"] * scale["revenue"] * m0)
+total_bookings_pw = round(kpis["totalBookings_pw"] * scale["revenue"] * m1)
+total_revenue_cw  = round(kpis["totalRevenue_cw"]  * scale["revenue"] * m0)
+total_revenue_pw  = round(kpis["totalRevenue_pw"]  * scale["revenue"] * m1)
+all_users_cw      = round(kpis["allUsers_cw"]       * scale["volume"]  * m2)
+all_users_pw      = round(kpis["allUsers_pw"]       * scale["volume"]  * m3)
+new_users_cw      = round(kpis["newUsers_cw"]       * scale["volume"]  * m2)
+new_users_pw      = round(kpis["newUsers_pw"]       * scale["volume"]  * m3)
 
-def wow(cw, pw):
-    if pw == 0:
-        return 0.0
-    return round((cw - pw) / pw * 100, 1)
+def _wow(cw, pw):
+    return round((cw - pw) / pw * 100, 1) if pw else 0.0
 
-# KPI cards row
-col1, col2, col3, col4 = st.columns(4)
-col1.metric("Total Bookings", f"{total_bookings_cw:,}",  delta=f"{wow(total_bookings_cw, total_bookings_pw):+.1f}% WoW")
-col2.metric("Total Revenue",  f"${total_revenue_cw:,}",  delta=f"{wow(total_revenue_cw,  total_revenue_pw):+.1f}% WoW")
-col3.metric("Avg CTR",        f"{avg_ctr_cw:.2f}%",      delta=f"{wow(avg_ctr_cw, avg_ctr_pw):+.1f}% WoW")
-col4.metric("Avg CVR",        f"{avg_cvr_cw:.2f}%",      delta=f"{wow(avg_cvr_cw, avg_cvr_pw):+.1f}% WoW")
+bk_wow  = _wow(total_bookings_cw, total_bookings_pw)
+rev_wow = _wow(total_revenue_cw,  total_revenue_pw)
+usr_wow = _wow(all_users_cw,      all_users_pw)
+nu_wow  = _wow(new_users_cw,      new_users_pw)
 
-st.divider()
+# ─── 4 KPI Cards ──────────────────────────────────────────────────────────────
+st.markdown("---")
+c1, c2, c3, c4 = st.columns(4)
 
-# ─── Drill-down tabs ──────────────────────────────────────────────────────────
-tab_bookings, tab_users, tab_new_users = st.tabs([
-    "Bookings & Revenue by Region",
-    "Active & Dormant Users",
-    "New Users",
-])
+def _kpi_button(col, label, value, wow, key, active_key):
+    is_active = st.session_state[active_key] == key
+    color = "#e3f2fd" if is_active else "#f9f9f9"
+    wow_str = f"{'▲' if wow >= 0 else '▼'} {abs(wow):.1f}% WoW"
+    col.markdown(
+        f"""<div style='background:{color};border:1px solid #ccc;border-radius:8px;padding:12px;cursor:pointer'>
+        <div style='font-size:13px;color:#666'>{label}</div>
+        <div style='font-size:22px;font-weight:bold'>{value}</div>
+        <div style='color:{"#2e7d32" if wow >= 0 else "#c62828"};font-size:12px'>{wow_str}</div>
+        </div>""",
+        unsafe_allow_html=True,
+    )
 
-# ── Tab 1: Bookings & Revenue ──────────────────────────────────────────────────
-with tab_bookings:
-    st.subheader("Bookings & Revenue by Region")
-    rows = []
-    for reg in WEEKLY_REGIONAL_REVENUE:
-        b_cw = round(reg["bookings_cw"] * scale["volume"])
-        b_pw = round(reg["bookings_pw"] * scale["volume"])
-        r_cw = round(reg["revenue_cw"]  * scale["revenue"])
-        r_pw = round(reg["revenue_pw"]  * scale["revenue"])
-        rows.append({
-            "Region": reg["region"],
-            "Bookings CW": b_cw, "Bookings PW": b_pw, "Bookings WoW": f"{wow(b_cw, b_pw):+.1f}%",
-            "Revenue CW": f"${r_cw:,}", "Revenue PW": f"${r_pw:,}", "Revenue WoW": f"{wow(r_cw, r_pw):+.1f}%",
-        })
-    df_rev = pd.DataFrame(rows)
-    st.dataframe(df_rev, use_container_width=True, hide_index=True)
+with c1:
+    st.metric("Total Bookings", f"${total_bookings_cw/1e6:.1f}M", delta=f"{bk_wow:+.1f}% WoW")
+    if st.button("📊 Booking Drill-down", key="btn_bk", use_container_width=True):
+        st.session_state.wr_active_kpi  = "bookings" if st.session_state.wr_active_kpi != "bookings" else None
+        st.session_state.wr_user_panel  = None
+with c2:
+    st.metric("Total Revenue", f"${total_revenue_cw/1e6:.1f}M", delta=f"{rev_wow:+.1f}% WoW")
+    if st.button("📊 Revenue Drill-down", key="btn_rev", use_container_width=True):
+        st.session_state.wr_active_kpi  = "revenue" if st.session_state.wr_active_kpi != "revenue" else None
+        st.session_state.wr_user_panel  = None
+with c3:
+    st.metric("All Users", f"{all_users_cw:,}", delta=f"{usr_wow:+.1f}% WoW")
+    if st.button("👥 Active Users Panel", key="btn_usr", use_container_width=True):
+        st.session_state.wr_user_panel  = "active" if st.session_state.wr_user_panel != "active" else None
+        st.session_state.wr_active_kpi  = None
+with c4:
+    st.metric("New Users", f"{new_users_cw:,}", delta=f"{nu_wow:+.1f}% WoW")
+    if st.button("🆕 New Users Panel", key="btn_nu", use_container_width=True):
+        st.session_state.wr_user_panel  = "new" if st.session_state.wr_user_panel != "new" else None
+        st.session_state.wr_active_kpi  = None
 
-    # Category breakdown per region
-    st.markdown("#### Category Breakdown")
-    region_options = [r["region"] for r in WEEKLY_REGIONAL_REVENUE]
-    selected_region = st.selectbox("Select Region", region_options, key="rev_region")
-    cat_rows = [
-        c for c in WEEKLY_REGIONAL_CATEGORIES if c["region"] == selected_region
-    ]
-    if cat_rows:
-        cat_df = []
-        for c in cat_rows:
-            b_cw = round(c["bookings_cw"] * scale["volume"])
-            b_pw = round(c["bookings_pw"] * scale["volume"])
-            r_cw = round(c["revenue_cw"]  * scale["revenue"])
-            r_pw = round(c["revenue_pw"]  * scale["revenue"])
-            cat_df.append({
-                "Category": c["category"],
-                "Bookings CW": b_cw, "Bookings PW": b_pw, "Bookings WoW": f"{wow(b_cw, b_pw):+.1f}%",
-                "Revenue CW": f"${r_cw:,}", "Revenue PW": f"${r_pw:,}", "Revenue WoW": f"{wow(r_cw, r_pw):+.1f}%",
-            })
-        st.dataframe(pd.DataFrame(cat_df), use_container_width=True, hide_index=True)
+# ─── KPI Trend Chart ──────────────────────────────────────────────────────────
+active_kpi  = st.session_state.wr_active_kpi
+user_panel  = st.session_state.wr_user_panel
 
-# ── Tab 2: Active & Dormant ────────────────────────────────────────────────────
-with tab_users:
-    st.subheader("Active & Dormant Users by Region")
-    st.metric("Active Users",  f"{active_users_cw:,}",  delta=f"{wow(active_users_cw,  active_users_pw):+.1f}% WoW")
-    st.metric("Dormant Users", f"{dormant_users_cw:,}", delta=f"{wow(dormant_users_cw, dormant_users_pw):+.1f}% WoW")
+if active_kpi == "bookings":
+    trend_data  = WEEKLY_DAILY_BOOKING_TREND
+    bar_col, line_col = "booking", "gm"
+    bar_label, line_label = "Daily Booking ($)", "GM%"
+    chart_title = "Booking & Gross Margin Trend"
+elif active_kpi == "revenue":
+    trend_data  = WEEKLY_DAILY_REVENUE_TREND
+    bar_col, line_col = "revenue", "gm"
+    bar_label, line_label = "Daily Revenue ($)", "GM%"
+    chart_title = "Revenue & Gross Margin Trend"
+elif user_panel == "active":
+    trend_data  = WEEKLY_DAILY_ACTIVE_USERS_TREND
+    bar_col, line_col = "activeUsers", "retention"
+    bar_label, line_label = "Active Users", "Retention %"
+    chart_title = "Daily Active Users Trend"
+elif user_panel == "new":
+    trend_data  = WEEKLY_DAILY_NEW_USERS_TREND
+    bar_col, line_col = "newUsers", "conversion"
+    bar_label, line_label = "New Users", "Conversion %"
+    chart_title = "Daily New Users Trend"
+else:
+    trend_data = None
 
-    user_rows = []
-    for reg in WEEKLY_REGIONAL_USERS:
-        a_cw = round(reg["activeUsers_cw"]  * scale["volume"])
-        a_pw = round(reg["activeUsers_pw"]  * scale["volume"])
-        d_cw = round(reg["dormantUsers_cw"] * scale["volume"])
-        d_pw = round(reg["dormantUsers_pw"] * scale["volume"])
-        user_rows.append({
-            "Region": reg["region"],
-            "Active CW": a_cw, "Active PW": a_pw, "Active WoW": f"{wow(a_cw, a_pw):+.1f}%",
-            "Dormant CW": d_cw, "Dormant PW": d_pw, "Dormant WoW": f"{wow(d_cw, d_pw):+.1f}%",
-        })
-    st.dataframe(pd.DataFrame(user_rows), use_container_width=True, hide_index=True)
+if trend_data:
+    df_trend = pd.DataFrame(trend_data)
+    fig_trend = make_subplots(specs=[[{"secondary_y": True}]])
+    fig_trend.add_trace(go.Bar(name=bar_label, x=df_trend["date"], y=df_trend[bar_col], marker_color="#1565c0"), secondary_y=False)
+    fig_trend.add_trace(go.Scatter(name=line_label, x=df_trend["date"], y=df_trend[line_col], mode="lines+markers", marker_color="#d32f2f"), secondary_y=True)
+    fig_trend.update_layout(title=chart_title, height=300, legend=dict(orientation="h", y=-0.2))
+    fig_trend.update_yaxes(title_text=bar_label, secondary_y=False)
+    fig_trend.update_yaxes(title_text=line_label, secondary_y=True)
+    st.plotly_chart(fig_trend, use_container_width=True)
 
-    # Category breakdown
-    st.markdown("#### Category Breakdown")
-    u_region = st.selectbox("Select Region", [r["region"] for r in WEEKLY_REGIONAL_USERS], key="user_region")
-    uc_rows = [c for c in WEEKLY_REGIONAL_USER_CATEGORIES if c["region"] == u_region]
-    if uc_rows:
-        uc_df = []
-        for c in uc_rows:
-            a_cw = round(c["activeUsers_cw"]  * scale["volume"])
-            a_pw = round(c["activeUsers_pw"]  * scale["volume"])
-            d_cw = round(c["dormantUsers_cw"] * scale["volume"])
-            d_pw = round(c["dormantUsers_pw"] * scale["volume"])
-            uc_df.append({
-                "Category": c["category"],
-                "Active CW": a_cw, "Active PW": a_pw, "Active WoW": f"{wow(a_cw, a_pw):+.1f}%",
-                "Dormant CW": d_cw, "Dormant PW": d_pw, "Dormant WoW": f"{wow(d_cw, d_pw):+.1f}%",
-            })
-        st.dataframe(pd.DataFrame(uc_df), use_container_width=True, hide_index=True)
+# ─── Active Users Panel ────────────────────────────────────────────────────────
+if user_panel == "active":
+    st.markdown("---")
+    st.subheader("Active Users")
 
-# ── Tab 3: New Users ───────────────────────────────────────────────────────────
-with tab_new_users:
+    reg_data = WEEKLY_REGIONAL_USERS
+    sub_opts = ["All Users", "Active", "Dormant", "New"]
+    sub_keys = ["all", "active", "dormant", "new"]
+    sub_tab = st.radio("User Segment", sub_opts, horizontal=True, key="wr_user_sub_radio")
+    st.session_state.wr_user_sub = sub_keys[sub_opts.index(sub_tab)]
+    sub = st.session_state.wr_user_sub
+
+    def _get_user_vals(row):
+        if sub == "active":
+            return row["activeUsers_cw"], row["activeUsers_pw"]
+        elif sub == "dormant":
+            return row["dormantUsers_cw"], row["dormantUsers_pw"]
+        elif sub == "new":
+            return row["newUsers_cw"], row["newUsers_pw"]
+        else:
+            return (row["activeUsers_cw"] + row["dormantUsers_cw"] + row["newUsers_cw"],
+                    row["activeUsers_pw"] + row["dormantUsers_pw"] + row["newUsers_pw"])
+
+    # Channel/Storefront breakdown only for Active sub-tab
+    if sub == "active":
+        tab_ch, tab_sf = st.tabs(["Traffic Channel", "Storefront"])
+        for tab_obj, data_list, parent_col, parent_type in [
+            (tab_ch, TRAFFIC_CHANNEL_DATA, "channel", "channel"),
+            (tab_sf, STOREFRONT_BREAKDOWN_DATA, "storefront", "storefront"),
+        ]:
+            with tab_obj:
+                for parent_row in data_list:
+                    p_key = parent_row.get(parent_col, "")
+                    cw_val = round(parent_row["activeUsers_cw"] * scale["volume"] * m2)
+                    pw_val = round(parent_row["activeUsers_pw"] * scale["volume"] * m3)
+                    wow_v  = _wow(cw_val, pw_val)
+                    btn_label = f"{'▼' if st.session_state.wr_expanded_channel_row == p_key else '▶'} {p_key}  CW: {cw_val:,} | PW: {pw_val:,} | WoW: {wow_v:+.1f}%"
+                    if st.button(btn_label, key=f"ch_{p_key}_{parent_type}", use_container_width=True):
+                        st.session_state.wr_expanded_channel_row = p_key if st.session_state.wr_expanded_channel_row != p_key else None
+                    if st.session_state.wr_expanded_channel_row == p_key:
+                        sub_rows = [r for r in ACTIVE_USER_DRILLDOWN if r["parent"] == p_key and r["parentType"] == parent_type]
+                        if sub_rows:
+                            df_sub = pd.DataFrame(sub_rows)
+                            df_sub["CW"] = (df_sub["activeUsers_cw"] * scale["volume"] * m2).round().astype(int)
+                            df_sub["PW"] = (df_sub["activeUsers_pw"] * scale["volume"] * m3).round().astype(int)
+                            df_sub["WoW%"] = ((df_sub["CW"] - df_sub["PW"]) / df_sub["PW"] * 100).round(1).apply(lambda v: f"{v:+.1f}%")
+                            st.dataframe(df_sub[["region", "CW", "PW", "WoW%"]], hide_index=True, use_container_width=True)
+
+    # By Region table
+    st.markdown(f"#### {'Active' if sub == 'active' else sub.capitalize()} Users by Region")
+    for reg in reg_data:
+        cw_v, pw_v = _get_user_vals(reg)
+        cw_s = round(cw_v * scale["volume"] * m2)
+        pw_s = round(pw_v * scale["volume"] * m3)
+        wow_v = _wow(cw_s, pw_s)
+        region = reg["region"]
+        btn_label = f"{'▼' if st.session_state.wr_expanded_user_region == region else '▶'} {region}  CW: {cw_s:,} | PW: {pw_s:,} | WoW: {wow_v:+.1f}%"
+        if st.button(btn_label, key=f"ureg_{region}_{sub}", use_container_width=True):
+            st.session_state.wr_expanded_user_region = region if st.session_state.wr_expanded_user_region != region else None
+        if st.session_state.wr_expanded_user_region == region:
+            cat_rows = [r for r in WEEKLY_REGIONAL_USER_CATEGORIES if r["region"] == region]
+            if cat_rows:
+                df_cat = pd.DataFrame(cat_rows)
+                if sub == "active":
+                    cw_col, pw_col = "activeUsers_cw", "activeUsers_pw"
+                elif sub == "dormant":
+                    cw_col, pw_col = "dormantUsers_cw", "dormantUsers_pw"
+                elif sub == "new":
+                    cw_col, pw_col = "newUsers_cw", "newUsers_pw"
+                else:
+                    df_cat["_cw"] = df_cat["activeUsers_cw"] + df_cat["dormantUsers_cw"] + df_cat["newUsers_cw"]
+                    df_cat["_pw"] = df_cat["activeUsers_pw"] + df_cat["dormantUsers_pw"] + df_cat["newUsers_pw"]
+                    cw_col, pw_col = "_cw", "_pw"
+                df_cat["CW"] = (df_cat[cw_col] * scale["volume"] * m2).round().astype(int)
+                df_cat["PW"] = (df_cat[pw_col] * scale["volume"] * m3).round().astype(int)
+                df_cat["WoW%"] = ((df_cat["CW"] - df_cat["PW"]) / df_cat["PW"] * 100).round(1).apply(lambda v: f"{v:+.1f}%")
+                st.dataframe(df_cat[["category", "CW", "PW", "WoW%"]], hide_index=True, use_container_width=True)
+
+elif user_panel == "new":
+    st.markdown("---")
     st.subheader("New Users by Region")
-    st.metric("New Users", f"{new_users_cw:,}", delta=f"{wow(new_users_cw, new_users_pw):+.1f}% WoW")
-
-    nu_rows = []
     for reg in WEEKLY_REGIONAL_USERS:
-        n_cw = round(reg["newUsers_cw"] * scale["volume"])
-        n_pw = round(reg["newUsers_pw"] * scale["volume"])
-        nu_rows.append({
-            "Region": reg["region"],
-            "New Users CW": n_cw, "New Users PW": n_pw, "WoW": f"{wow(n_cw, n_pw):+.1f}%",
-        })
-    st.dataframe(pd.DataFrame(nu_rows), use_container_width=True, hide_index=True)
+        cw_s = round(reg["newUsers_cw"] * scale["volume"] * m2)
+        pw_s = round(reg["newUsers_pw"] * scale["volume"] * m3)
+        wow_v = _wow(cw_s, pw_s)
+        region = reg["region"]
+        btn_label = f"{'▼' if st.session_state.wr_expanded_user_region == region else '▶'} {region}  CW: {cw_s:,} | PW: {pw_s:,} | WoW: {wow_v:+.1f}%"
+        if st.button(btn_label, key=f"nureg_{region}", use_container_width=True):
+            st.session_state.wr_expanded_user_region = region if st.session_state.wr_expanded_user_region != region else None
+        if st.session_state.wr_expanded_user_region == region:
+            cat_rows = [r for r in WEEKLY_REGIONAL_USER_CATEGORIES if r["region"] == region]
+            if cat_rows:
+                df_cat = pd.DataFrame(cat_rows)
+                df_cat["CW"] = (df_cat["newUsers_cw"] * scale["volume"] * m2).round().astype(int)
+                df_cat["PW"] = (df_cat["newUsers_pw"] * scale["volume"] * m3).round().astype(int)
+                df_cat["WoW%"] = ((df_cat["CW"] - df_cat["PW"]) / df_cat["PW"] * 100).round(1).apply(lambda v: f"{v:+.1f}%")
+                st.dataframe(df_cat[["category", "CW", "PW", "WoW%"]], hide_index=True, use_container_width=True)
 
-    st.markdown("#### Category Breakdown")
-    nu_region = st.selectbox("Select Region", [r["region"] for r in WEEKLY_REGIONAL_USERS], key="nu_region")
-    nuc_rows = [c for c in WEEKLY_REGIONAL_USER_CATEGORIES if c["region"] == nu_region]
-    if nuc_rows:
-        nuc_df = []
-        for c in nuc_rows:
-            n_cw = round(c["newUsers_cw"] * scale["volume"])
-            n_pw = round(c["newUsers_pw"] * scale["volume"])
-            nuc_df.append({
-                "Category": c["category"],
-                "New Users CW": n_cw, "New Users PW": n_pw, "WoW": f"{wow(n_cw, n_pw):+.1f}%",
-            })
-        st.dataframe(pd.DataFrame(nuc_df), use_container_width=True, hide_index=True)
+# ─── Regional Breakdown (Bookings / Revenue) ──────────────────────────────────
+if active_kpi in ("bookings", "revenue"):
+    st.markdown("---")
+    st.subheader(f"Regional Breakdown — {'Bookings' if active_kpi == 'bookings' else 'Revenue'}")
 
-st.divider()
+    val_cw_col = "bookings_cw" if active_kpi == "bookings" else "revenue_cw"
+    val_pw_col = "bookings_pw" if active_kpi == "bookings" else "revenue_pw"
 
-# ─── Daily trend chart ────────────────────────────────────────────────────────
-st.subheader("Daily Trend This Week")
-trend = WEEKLY_REVIEW_DATA["weeklyDailyTrend"]
-df_trend = pd.DataFrame(trend)
-df_trend["bookings"] = (df_trend["bookings"] * scale["volume"]).round().astype(int)
-df_trend["revenue"]  = (df_trend["revenue"]  * scale["revenue"]).round().astype(int)
+    for reg in WEEKLY_REGIONAL_REVENUE:
+        cw_s = round(reg[val_cw_col] * scale["revenue"] * m0)
+        pw_s = round(reg[val_pw_col] * scale["revenue"] * m1)
+        wow_v = _wow(cw_s, pw_s)
+        region = reg["region"]
+        btn_label = f"{'▼' if st.session_state.wr_expanded_region == region else '▶'} {region}  CW: ${cw_s:,.0f} | PW: ${pw_s:,.0f} | WoW: {wow_v:+.1f}%"
+        if st.button(btn_label, key=f"reg_{region}_{active_kpi}", use_container_width=True):
+            st.session_state.wr_expanded_region = region if st.session_state.wr_expanded_region != region else None
+            st.session_state.wr_expanded_cat_key = None
 
-fig = px.line(df_trend, x="day", y=["bookings", "revenue"],
-              markers=True, labels={"value": "", "day": "", "variable": ""},
-              color_discrete_map={"bookings": "#2e7d32", "revenue": "#1565c0"})
-fig.update_layout(height=320, legend_title="")
-st.plotly_chart(fig, use_container_width=True)
+        if st.session_state.wr_expanded_region == region:
+            cat_rows = [r for r in WEEKLY_REGIONAL_CATEGORIES if r["region"] == region]
+            if cat_rows:
+                for cat_row in cat_rows:
+                    cw_c = round(cat_row[val_cw_col] * scale["revenue"] * m0)
+                    pw_c = round(cat_row[val_pw_col] * scale["revenue"] * m1)
+                    wow_c = _wow(cw_c, pw_c)
+                    cat = cat_row["category"]
+                    cat_key = f"{region}::{cat}"
+                    cat_btn = f"  {'▼' if st.session_state.wr_expanded_cat_key == cat_key else '▶'} {cat}  CW: ${cw_c:,.0f} | PW: ${pw_c:,.0f} | WoW: {wow_c:+.1f}%"
+                    if st.button(cat_btn, key=f"cat_{cat_key}_{active_kpi}", use_container_width=True):
+                        st.session_state.wr_expanded_cat_key = cat_key if st.session_state.wr_expanded_cat_key != cat_key else None
+
+# ─── Top/Underperformer tables ─────────────────────────────────────────────────
+st.markdown("---")
+st.subheader("Top Performers")
+top_df = pd.DataFrame(WEEKLY_REVIEW_DATA["topPerformers"])
+if not top_df.empty and "revenue_cw" in top_df.columns:
+    top_df["Revenue CW"] = (top_df["revenue_cw"] * scale["revenue"]).round(0).astype(int).apply(lambda v: f"${v:,}")
+    if "revenue_pw" in top_df.columns:
+        top_df["Revenue PW"] = (top_df["revenue_pw"] * scale["revenue"]).round(0).astype(int).apply(lambda v: f"${v:,}")
+    st.dataframe(top_df, hide_index=True, use_container_width=True)
+
+st.subheader("Underperformers — Action Items")
+under_df = pd.DataFrame(WEEKLY_REVIEW_DATA["underperformers"])
+if not under_df.empty:
+    st.dataframe(under_df, hide_index=True, use_container_width=True)
+
+st.caption("Bookings = orders placed ($) · Revenue = delivered orders ($)")

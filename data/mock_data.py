@@ -551,3 +551,296 @@ PROMOTION_TREND_DATA = [
     {"week": "5/29", "bookingForecast": 80000, "bookingActual": 68100, "pgmForecast": 33.0, "pgmActual": 27.4, "marginForecast": 26400, "marginActual": 18659},
     {"week": "6/5",  "bookingForecast": 75000, "bookingActual": 46973, "pgmForecast": 31.8, "pgmActual": 26.6, "marginForecast": 23850, "marginActual": 12491},
 ]
+
+# ─── Grocery Booking Summary (Booking Tracker page) ───────────────────────────
+
+GROCERY_BOOKING_BY_REGION = [
+    {"region": "All",  "todayGM": 41.0, "lwGM": 40.3, "today": 1511000, "lastWeek": 1600000, "wow":  -5.6},
+    {"region": "NY",   "todayGM": 40.3, "lwGM": 39.3, "today":  544000, "lastWeek":  583000, "wow":  -6.6},
+    {"region": "BA",   "todayGM": 40.8, "lwGM": 41.2, "today":  281000, "lastWeek":  293000, "wow":  -4.1},
+    {"region": "LA",   "todayGM": 41.2, "lwGM": 40.5, "today":  229000, "lastWeek":  249000, "wow":  -8.1},
+    {"region": "SEA",  "todayGM": 41.3, "lwGM": 39.8, "today":   92000, "lastWeek":   81000, "wow":  13.2},
+    {"region": "TX",   "todayGM": 40.1, "lwGM": 39.6, "today":  110000, "lastWeek":  120000, "wow":  -8.7},
+    {"region": "CHI",  "todayGM": 41.5, "lwGM": 39.9, "today":  112000, "lastWeek":  131000, "wow": -14.3},
+    {"region": "FL",   "todayGM": 42.1, "lwGM": 41.9, "today":  101000, "lastWeek":  103000, "wow":  -2.5},
+    {"region": "MO/F", "todayGM": 46.3, "lwGM": 46.9, "today":   42000, "lastWeek":   40000, "wow":   4.9},
+]
+
+GROCERY_BOOKING_BY_DIVISION = [
+    {"division": "All",         "todayGM": 41.0, "lwGM": 40.3, "today": 1511000, "lastWeek": 1600000, "wow":  -5.6},
+    {"division": "Produce",     "todayGM": 39.1, "lwGM": 37.9, "today":  358000, "lastWeek":  385000, "wow":  -7.2},
+    {"division": "Protein",     "todayGM": 37.6, "lwGM": 37.3, "today":  284000, "lastWeek":  300000, "wow":  -5.3},
+    {"division": "Frozen",      "todayGM": 43.2, "lwGM": 42.3, "today":  274000, "lastWeek":  292000, "wow":  -6.3},
+    {"division": "Dairy/Deli",  "todayGM": 39.8, "lwGM": 39.0, "today":  102000, "lastWeek":  102000, "wow":  -0.2},
+    {"division": "Dry Grocery", "todayGM": 43.4, "lwGM": 43.1, "today":  454000, "lastWeek":  480000, "wow":  -5.5},
+    {"division": "GM/HBC",      "todayGM": 40.1, "lwGM": 40.4, "today":   39000, "lastWeek":   40000, "wow":  -2.2},
+]
+
+GM_BY_REGION = [
+    {"region": "All",  "todayGM": 41.0, "targetGM": 42.0, "variance": -1.0},
+    {"region": "NY",   "todayGM": 40.3, "targetGM": 41.5, "variance": -1.2},
+    {"region": "BA",   "todayGM": 40.8, "targetGM": 41.0, "variance": -0.2},
+    {"region": "LA",   "todayGM": 41.2, "targetGM": 41.0, "variance":  0.2},
+    {"region": "SEA",  "todayGM": 41.3, "targetGM": 40.5, "variance":  0.8},
+    {"region": "TX",   "todayGM": 40.1, "targetGM": 41.0, "variance": -0.9},
+    {"region": "CHI",  "todayGM": 41.5, "targetGM": 41.0, "variance":  0.5},
+    {"region": "FL",   "todayGM": 42.1, "targetGM": 41.5, "variance":  0.6},
+    {"region": "MO/F", "todayGM": 46.3, "targetGM": 45.0, "variance":  1.3},
+]
+
+# ─── Booking Impact Events ────────────────────────────────────────────────────
+
+BOOKING_IMPACT_EVENTS = [
+    {"id": "evt-1",  "time": "6:00 AM",  "type": "storefront-update", "title": "Korean Storefront Banner Updated",        "description": "New Memorial Day banner with 50% off deals",                    "impact": "medium", "expectedEffect": "+3-5% CTR lift",                   "ethnicity": "Korean"},
+    {"id": "evt-2",  "time": "7:00 AM",  "type": "lightning-deal",    "title": "Lightning Deals Started",                "description": "Flash sale on Frozen items - 20+ SKUs discounted",               "impact": "high",   "expectedEffect": "+8-12% booking lift in Frozen",    "ethnicity": "All"},
+    {"id": "evt-3",  "time": "8:00 AM",  "type": "app-push",          "title": "App Push: Morning Fresh Deals",           "description": "Push notification to 45K active users about produce deals",      "impact": "medium", "expectedEffect": "+5-7% produce booking lift",        "ethnicity": "Chinese"},
+    {"id": "evt-4",  "time": "9:00 AM",  "type": "email",             "title": "Email Campaign: Weekly Deals Roundup",    "description": "Sent to 120K subscribers - all ethnicities",                    "impact": "high",   "expectedEffect": "+6-10% overall booking lift",       "ethnicity": "All"},
+    {"id": "evt-5",  "time": "10:00 AM", "type": "app-push",          "title": "App Push: Korean Snack Bundle",           "description": "Targeted push to Korean segment - 15K users",                   "impact": "medium", "expectedEffect": "+10-15% Korean snack booking",      "ethnicity": "Korean"},
+    {"id": "evt-6",  "time": "11:00 AM", "type": "promotion",         "title": "Free Delivery Promo Activated",           "description": "Free delivery for orders $49+ until 3PM",                       "impact": "high",   "expectedEffect": "+15-20% order conversion",          "ethnicity": "All"},
+    {"id": "evt-7",  "time": "12:00 PM", "type": "social-media",      "title": "Instagram Reel: Summer BBQ Essentials",   "description": "Posted on @sayweee - 50K followers",                            "impact": "low",    "expectedEffect": "+1-2% traffic from social",         "ethnicity": "All"},
+    {"id": "evt-8",  "time": "1:00 PM",  "type": "storefront-update", "title": "Vietnamese Storefront: Editor's Pick Refresh", "description": "Updated Editor's Pick with new Pho ingredients bundle",  "impact": "medium", "expectedEffect": "+5-8% Vietnamese CTR",              "ethnicity": "Vietnamese"},
+    {"id": "evt-9",  "time": "2:00 PM",  "type": "email",             "title": "Email: Dormant User Re-engagement",       "description": "Win-back email to 25K dormant users with $10 coupon",           "impact": "high",   "expectedEffect": "+3-5% dormant user reactivation",   "ethnicity": "All"},
+    {"id": "evt-10", "time": "3:00 PM",  "type": "lightning-deal",    "title": "Lightning Deals Round 2",                "description": "New flash deals on Meat & Seafood - limited quantity",           "impact": "high",   "expectedEffect": "+10-15% protein booking lift",      "ethnicity": "All"},
+    {"id": "evt-11", "time": "5:00 PM",  "type": "app-push",          "title": "App Push: Dinner Time Reminder",          "description": "Push to 80K users - last chance for same-day delivery",         "impact": "high",   "expectedEffect": "+12-18% evening booking spike",     "ethnicity": "All"},
+    {"id": "evt-12", "time": "7:00 PM",  "type": "promotion",         "title": "Happy Hour: 10% Off Beverages",           "description": "Evening beverage discount until 10PM",                          "impact": "medium", "expectedEffect": "+8-12% beverage booking lift",      "ethnicity": "All"},
+]
+
+# ─── Hourly Booking Data ──────────────────────────────────────────────────────
+
+HOURLY_BOOKING_DATA = [
+    {"region": "New York",    "hours": [1200,600,400,300,300,500,1100,3500,7200,11500,14800,17200,19600,18400,16100,11000,8200,12500,18600,16800,13200,8500,4200,2000]},
+    {"region": "SF Bay Area", "hours": [600,300,200,150,150,250,600,1800,4000,6500,8800,10200,11500,10800,9400,6000,4200,6800,9800,8200,6200,3800,1800,700]},
+    {"region": "LA",          "hours": [500,250,170,130,130,220,550,1600,3500,5800,7800,9000,10200,9600,8400,5600,3800,6200,8800,7400,5600,3400,1600,600]},
+    {"region": "Chicago",     "hours": [300,150,100,80,80,150,400,1100,2400,4000,5400,6200,7000,6500,5600,3800,2800,4200,6000,5200,3900,2400,1100,400]},
+    {"region": "Tampa",       "hours": [120,60,40,30,30,60,180,550,1200,2100,2900,3400,3800,3500,3000,2100,1600,2300,3200,2700,2000,1300,600,180]},
+    {"region": "Houston",     "hours": [160,80,60,50,50,80,250,750,1600,2800,3800,4400,5000,4600,4000,2800,2000,3000,4200,3600,2700,1700,800,250]},
+    {"region": "Seattle",     "hours": [200,100,80,60,60,100,300,900,2000,3400,4600,5400,6000,5600,4800,3200,2400,3600,5000,4300,3200,2000,900,300]},
+]
+
+# ─── Weekly Daily Trend Data ──────────────────────────────────────────────────
+
+WEEKLY_DAILY_BOOKING_TREND = [
+    {"date": "05/10", "booking": 1980000, "gm": 39.5},
+    {"date": "05/11", "booking": 2120000, "gm": 40.2},
+    {"date": "05/12", "booking": 2050000, "gm": 39.8},
+    {"date": "05/13", "booking": 2280000, "gm": 41.0},
+    {"date": "05/14", "booking": 2150000, "gm": 40.5},
+    {"date": "05/15", "booking": 1970000, "gm": 39.2},
+    {"date": "05/16", "booking": 1960000, "gm": 39.0},
+]
+
+WEEKLY_DAILY_REVENUE_TREND = [
+    {"date": "05/10", "revenue": 2080000, "gm": 40.1},
+    {"date": "05/11", "revenue": 2020000, "gm": 39.8},
+    {"date": "05/12", "revenue": 2000000, "gm": 39.5},
+    {"date": "05/13", "revenue": 2000000, "gm": 39.6},
+    {"date": "05/14", "revenue": 2120000, "gm": 40.2},
+    {"date": "05/15", "revenue": 2250000, "gm": 40.8},
+    {"date": "05/16", "revenue": 2200000, "gm": 40.5},
+]
+
+WEEKLY_DAILY_ACTIVE_USERS_TREND = [
+    {"date": "05/10", "activeUsers": 25800, "retention": 68.2},
+    {"date": "05/11", "activeUsers": 26200, "retention": 69.1},
+    {"date": "05/12", "activeUsers": 25500, "retention": 67.8},
+    {"date": "05/13", "activeUsers": 27100, "retention": 70.3},
+    {"date": "05/14", "activeUsers": 26800, "retention": 69.5},
+    {"date": "05/15", "activeUsers": 25200, "retention": 67.2},
+    {"date": "05/16", "activeUsers": 24800, "retention": 66.8},
+]
+
+WEEKLY_DAILY_NEW_USERS_TREND = [
+    {"date": "05/10", "newUsers": 4200, "conversion": 3.8},
+    {"date": "05/11", "newUsers": 4500, "conversion": 4.1},
+    {"date": "05/12", "newUsers": 4100, "conversion": 3.6},
+    {"date": "05/13", "newUsers": 4800, "conversion": 4.3},
+    {"date": "05/14", "newUsers": 4600, "conversion": 4.0},
+    {"date": "05/15", "newUsers": 4300, "conversion": 3.9},
+    {"date": "05/16", "newUsers": 4100, "conversion": 3.7},
+]
+
+# ─── Active Users Breakdown ───────────────────────────────────────────────────
+
+TRAFFIC_CHANNEL_DATA = [
+    {"channel": "Direct",         "activeUsers_cw": 82000, "activeUsers_pw": 78000},
+    {"channel": "Email/Push",     "activeUsers_cw": 35000, "activeUsers_pw": 33500},
+    {"channel": "Organic Search", "activeUsers_cw": 28000, "activeUsers_pw": 26000},
+    {"channel": "Incentive",      "activeUsers_cw": 15000, "activeUsers_pw": 18000},
+    {"channel": "Ads",            "activeUsers_cw": 12000, "activeUsers_pw": 11000},
+    {"channel": "Other",          "activeUsers_cw":  5000, "activeUsers_pw":  4800},
+    {"channel": "Branding",       "activeUsers_cw":  3800, "activeUsers_pw":  3500},
+]
+
+STOREFRONT_BREAKDOWN_DATA = [
+    {"storefront": "lang_zh",    "activeUsers_cw": 65000, "activeUsers_pw": 62000},
+    {"storefront": "en_cn",      "activeUsers_cw": 32000, "activeUsers_pw": 30000},
+    {"storefront": "lang_zh-Ha", "activeUsers_cw":  8500, "activeUsers_pw":  8200},
+    {"storefront": "en_ph",      "activeUsers_cw": 15000, "activeUsers_pw": 14000},
+    {"storefront": "lang_vi",    "activeUsers_cw": 22000, "activeUsers_pw": 20500},
+    {"storefront": "en_vn",      "activeUsers_cw": 12000, "activeUsers_pw": 11500},
+    {"storefront": "en_ko",      "activeUsers_cw": 18000, "activeUsers_pw": 17000},
+    {"storefront": "lang_es",    "activeUsers_cw":  3500, "activeUsers_pw":  3200},
+    {"storefront": "lang_ko",    "activeUsers_cw":  8000, "activeUsers_pw":  7500},
+    {"storefront": "en_ja",      "activeUsers_cw":  5000, "activeUsers_pw":  4800},
+    {"storefront": "en_in",      "activeUsers_cw":  4000, "activeUsers_pw":  3800},
+]
+
+# Active user drilldown: parent (channel/storefront) → region
+ACTIVE_USER_DRILLDOWN = [
+    {"parent": "Direct",         "parentType": "channel",    "region": "New York",    "activeUsers_cw": 23000, "activeUsers_pw": 21900},
+    {"parent": "Direct",         "parentType": "channel",    "region": "SF Bay Area", "activeUsers_cw": 18000, "activeUsers_pw": 17100},
+    {"parent": "Direct",         "parentType": "channel",    "region": "LA",          "activeUsers_cw": 16400, "activeUsers_pw": 15600},
+    {"parent": "Direct",         "parentType": "channel",    "region": "Chicago",     "activeUsers_cw":  9800, "activeUsers_pw":  9400},
+    {"parent": "Direct",         "parentType": "channel",    "region": "Tampa",       "activeUsers_cw":  5000, "activeUsers_pw":  4700},
+    {"parent": "Direct",         "parentType": "channel",    "region": "Houston",     "activeUsers_cw":  5800, "activeUsers_pw":  5500},
+    {"parent": "Direct",         "parentType": "channel",    "region": "Seattle",     "activeUsers_cw":  4000, "activeUsers_pw":  3800},
+    {"parent": "Email/Push",     "parentType": "channel",    "region": "New York",    "activeUsers_cw":  9800, "activeUsers_pw":  9400},
+    {"parent": "Email/Push",     "parentType": "channel",    "region": "SF Bay Area", "activeUsers_cw":  7700, "activeUsers_pw":  7400},
+    {"parent": "Email/Push",     "parentType": "channel",    "region": "LA",          "activeUsers_cw":  7000, "activeUsers_pw":  6700},
+    {"parent": "Email/Push",     "parentType": "channel",    "region": "Chicago",     "activeUsers_cw":  4200, "activeUsers_pw":  4000},
+    {"parent": "Email/Push",     "parentType": "channel",    "region": "Tampa",       "activeUsers_cw":  2100, "activeUsers_pw":  2000},
+    {"parent": "Email/Push",     "parentType": "channel",    "region": "Houston",     "activeUsers_cw":  2500, "activeUsers_pw":  2400},
+    {"parent": "Email/Push",     "parentType": "channel",    "region": "Seattle",     "activeUsers_cw":  1700, "activeUsers_pw":  1600},
+    {"parent": "Organic Search", "parentType": "channel",    "region": "New York",    "activeUsers_cw":  7800, "activeUsers_pw":  7200},
+    {"parent": "Organic Search", "parentType": "channel",    "region": "SF Bay Area", "activeUsers_cw":  6200, "activeUsers_pw":  5800},
+    {"parent": "Organic Search", "parentType": "channel",    "region": "LA",          "activeUsers_cw":  5600, "activeUsers_pw":  5200},
+    {"parent": "Organic Search", "parentType": "channel",    "region": "Chicago",     "activeUsers_cw":  3400, "activeUsers_pw":  3200},
+    {"parent": "Organic Search", "parentType": "channel",    "region": "Tampa",       "activeUsers_cw":  1700, "activeUsers_pw":  1600},
+    {"parent": "Organic Search", "parentType": "channel",    "region": "Houston",     "activeUsers_cw":  2000, "activeUsers_pw":  1800},
+    {"parent": "Organic Search", "parentType": "channel",    "region": "Seattle",     "activeUsers_cw":  1300, "activeUsers_pw":  1200},
+    {"parent": "Incentive",      "parentType": "channel",    "region": "New York",    "activeUsers_cw":  4200, "activeUsers_pw":  5000},
+    {"parent": "Incentive",      "parentType": "channel",    "region": "SF Bay Area", "activeUsers_cw":  3300, "activeUsers_pw":  4000},
+    {"parent": "Incentive",      "parentType": "channel",    "region": "LA",          "activeUsers_cw":  3000, "activeUsers_pw":  3600},
+    {"parent": "Incentive",      "parentType": "channel",    "region": "Chicago",     "activeUsers_cw":  1800, "activeUsers_pw":  2200},
+    {"parent": "Incentive",      "parentType": "channel",    "region": "Tampa",       "activeUsers_cw":   900, "activeUsers_pw":  1100},
+    {"parent": "Incentive",      "parentType": "channel",    "region": "Houston",     "activeUsers_cw":  1000, "activeUsers_pw":  1300},
+    {"parent": "Incentive",      "parentType": "channel",    "region": "Seattle",     "activeUsers_cw":   800, "activeUsers_pw":   800},
+    {"parent": "lang_zh",        "parentType": "storefront", "region": "New York",    "activeUsers_cw": 18000, "activeUsers_pw": 17300},
+    {"parent": "lang_zh",        "parentType": "storefront", "region": "SF Bay Area", "activeUsers_cw": 14300, "activeUsers_pw": 13600},
+    {"parent": "lang_zh",        "parentType": "storefront", "region": "LA",          "activeUsers_cw": 13000, "activeUsers_pw": 12400},
+    {"parent": "lang_zh",        "parentType": "storefront", "region": "Chicago",     "activeUsers_cw":  7800, "activeUsers_pw":  7400},
+    {"parent": "lang_zh",        "parentType": "storefront", "region": "Tampa",       "activeUsers_cw":  3900, "activeUsers_pw":  3700},
+    {"parent": "lang_zh",        "parentType": "storefront", "region": "Houston",     "activeUsers_cw":  4600, "activeUsers_pw":  4300},
+    {"parent": "lang_zh",        "parentType": "storefront", "region": "Seattle",     "activeUsers_cw":  3400, "activeUsers_pw":  3300},
+    {"parent": "en_cn",          "parentType": "storefront", "region": "New York",    "activeUsers_cw":  8900, "activeUsers_pw":  8400},
+    {"parent": "en_cn",          "parentType": "storefront", "region": "SF Bay Area", "activeUsers_cw":  7000, "activeUsers_pw":  6600},
+    {"parent": "en_cn",          "parentType": "storefront", "region": "LA",          "activeUsers_cw":  6400, "activeUsers_pw":  6000},
+    {"parent": "en_cn",          "parentType": "storefront", "region": "Chicago",     "activeUsers_cw":  3900, "activeUsers_pw":  3600},
+    {"parent": "en_cn",          "parentType": "storefront", "region": "Tampa",       "activeUsers_cw":  1900, "activeUsers_pw":  1800},
+    {"parent": "en_cn",          "parentType": "storefront", "region": "Houston",     "activeUsers_cw":  2200, "activeUsers_pw":  2100},
+    {"parent": "en_cn",          "parentType": "storefront", "region": "Seattle",     "activeUsers_cw":  1700, "activeUsers_pw":  1500},
+]
+
+# ─── Top Selling SKUs by Ethnicity ────────────────────────────────────────────
+
+# ─── Banner Type KPIs ─────────────────────────────────────────────────────────
+
+BANNER_TYPE_KPIS = {
+    "carousel": {
+        "totalClicks": 11977, "avgCTR": 6.80,
+        "registeredUsers": 8550, "newBuyer": 1285, "dormantBuyer": 685,
+        "conversionRate": 3.2, "orders": 1700, "booking": 71400,
+        "totalClicksWoW": 5.2, "avgCTRWoW": 0.3, "registeredUsersWoW": 3.8,
+        "newBuyerWoW": 8.4, "dormantBuyerWoW": -2.1, "conversionRateWoW": 1.8,
+        "ordersWoW": 6.2, "bookingWoW": 4.9,
+    },
+    "portal_top": {
+        "totalClicks": 9131, "avgCTR": 7.00,
+        "registeredUsers": 6600, "newBuyer": 990, "dormantBuyer": 528,
+        "conversionRate": 2.9, "orders": 1200, "booking": 51600,
+        "totalClicksWoW": 3.8, "avgCTRWoW": 0.5, "registeredUsersWoW": 2.1,
+        "newBuyerWoW": 6.2, "dormantBuyerWoW": -4.3, "conversionRateWoW": 2.4,
+        "ordersWoW": 4.8, "bookingWoW": 3.6,
+    },
+    "popup": {
+        "totalClicks": 7922, "avgCTR": 7.00,
+        "registeredUsers": 5200, "newBuyer": 780, "dormantBuyer": 416,
+        "conversionRate": 4.8, "orders": 950, "booking": 40600,
+        "totalClicksWoW": -1.2, "avgCTRWoW": -0.8, "registeredUsersWoW": 1.4,
+        "newBuyerWoW": 3.6, "dormantBuyerWoW": -5.8, "conversionRateWoW": 0.9,
+        "ordersWoW": -2.4, "bookingWoW": -1.8,
+    },
+    "icons": {
+        "totalClicks": 5206, "avgCTR": 6.60,
+        "registeredUsers": 4100, "newBuyer": 615, "dormantBuyer": 328,
+        "conversionRate": 2.1, "orders": 600, "booking": 24600,
+        "totalClicksWoW": 2.4, "avgCTRWoW": 0.2, "registeredUsersWoW": 1.8,
+        "newBuyerWoW": 4.2, "dormantBuyerWoW": -1.6, "conversionRateWoW": 0.8,
+        "ordersWoW": 2.9, "bookingWoW": 2.2,
+    },
+    "editors_pick": {
+        "totalClicks": 6670, "avgCTR": 7.20,
+        "registeredUsers": 5400, "newBuyer": 810, "dormantBuyer": 432,
+        "conversionRate": 3.8, "orders": 800, "booking": 34400,
+        "totalClicksWoW": 7.2, "avgCTRWoW": 1.1, "registeredUsersWoW": 5.8,
+        "newBuyerWoW": 11.4, "dormantBuyerWoW": -3.2, "conversionRateWoW": 2.6,
+        "ordersWoW": 8.4, "bookingWoW": 6.8,
+    },
+    "subcategory": {
+        "totalClicks": 6944, "avgCTR": 7.00,
+        "registeredUsers": 5900, "newBuyer": 885, "dormantBuyer": 472,
+        "conversionRate": 2.6, "orders": 700, "booking": 29400,
+        "totalClicksWoW": 4.1, "avgCTRWoW": 0.6, "registeredUsersWoW": 3.2,
+        "newBuyerWoW": 7.6, "dormantBuyerWoW": -2.8, "conversionRateWoW": 1.4,
+        "ordersWoW": 5.2, "bookingWoW": 3.9,
+    },
+}
+
+_SKU_COLS = ["sku", "productName", "division", "rev", "revPercent", "qty", "pgm", "buyers", "pen", "weeklyPA", "i90PA"]
+
+TOP_SELLING_SKUS_BY_ETHNICITY = {
+    "Total": [
+        {"sku": 10023, "productName": "Jasmine Rice 25lb",            "division": "Pantry",         "rev": 285000, "revPercent":  8.2, "qty": 9500, "pgm": 32.1, "buyers": 4200, "pen":  8.5, "weeklyPA":  2.3, "i90PA":  4.8},
+        {"sku": 20145, "productName": "Korean BBQ Short Rib",          "division": "Meat & Seafood", "rev": 312000, "revPercent":  9.0, "qty": 3100, "pgm": 28.5, "buyers": 3800, "pen":  7.7, "weeklyPA":  1.2, "i90PA":  2.9},
+        {"sku": 30087, "productName": "Frozen Dim Sum Assorted 40pc",  "division": "Frozen",         "rev": 198000, "revPercent":  5.7, "qty": 6600, "pgm": 38.2, "buyers": 3500, "pen":  7.1, "weeklyPA":  3.8, "i90PA":  7.2},
+        {"sku": 40221, "productName": "Coconut Milk 12-pack",          "division": "Pantry",         "rev": 145000, "revPercent":  4.2, "qty": 4800, "pgm": 41.5, "buyers": 3200, "pen":  6.5, "weeklyPA":  4.2, "i90PA":  9.1},
+        {"sku": 50334, "productName": "Bok Choy Fresh Bag 3lb",        "division": "Produce",        "rev":  89000, "revPercent":  2.6, "qty": 8900, "pgm": 36.8, "buyers": 3100, "pen":  6.3, "weeklyPA":  5.6, "i90PA": 11.2},
+        {"sku": 60112, "productName": "Instant Ramen Variety 24pk",    "division": "Snacks",         "rev": 112000, "revPercent":  3.2, "qty": 5600, "pgm": 29.3, "buyers": 2900, "pen":  5.9, "weeklyPA":  3.1, "i90PA":  6.4},
+        {"sku": 70443, "productName": "Tiger Beer 24-can Pack",        "division": "Beverages",      "rev": 178000, "revPercent":  5.1, "qty": 2800, "pgm": 22.1, "buyers": 2750, "pen":  5.6, "weeklyPA":  1.4, "i90PA":  3.2},
+        {"sku": 80156, "productName": "Frozen Potstickers 50pc",       "division": "Frozen",         "rev": 134000, "revPercent":  3.9, "qty": 4450, "pgm": 37.4, "buyers": 2600, "pen":  5.3, "weeklyPA":  3.4, "i90PA":  7.8},
+        {"sku": 90278, "productName": "Kikkoman Soy Sauce 1.9L",       "division": "Pantry",         "rev":  76000, "revPercent":  2.2, "qty": 3800, "pgm": 44.2, "buyers": 2400, "pen":  4.9, "weeklyPA":  8.9, "i90PA": 15.3},
+        {"sku": 10567, "productName": "Enoki Mushroom 6-pack",         "division": "Produce",        "rev":  67000, "revPercent":  1.9, "qty": 5600, "pgm": 39.1, "buyers": 2200, "pen":  4.5, "weeklyPA":  6.2, "i90PA": 12.7},
+    ],
+    "Chinese": [
+        {"sku": 30087, "productName": "Frozen Dim Sum Assorted 40pc",   "division": "Frozen",         "rev": 142000, "revPercent": 10.1, "qty": 4730, "pgm": 38.2, "buyers": 3200, "pen": 11.2, "weeklyPA":  3.8, "i90PA":  7.2},
+        {"sku": 10023, "productName": "Jasmine Rice 25lb",              "division": "Pantry",         "rev": 198000, "revPercent": 14.1, "qty": 6600, "pgm": 32.1, "buyers": 2900, "pen": 10.2, "weeklyPA":  2.3, "i90PA":  4.8},
+        {"sku": 11234, "productName": "Char Siu BBQ Pork",              "division": "Meat & Seafood", "rev": 168000, "revPercent": 11.9, "qty": 2800, "pgm": 29.4, "buyers": 2600, "pen":  9.1, "weeklyPA":  1.5, "i90PA":  3.4},
+        {"sku": 12456, "productName": "Chinese Broccoli (Gai Lan) 2lb", "division": "Produce",        "rev":  61000, "revPercent":  4.3, "qty": 6100, "pgm": 41.3, "buyers": 2400, "pen":  8.4, "weeklyPA":  6.8, "i90PA": 13.5},
+        {"sku": 13678, "productName": "XO Sauce Hoisin Premium",        "division": "Pantry",         "rev":  89000, "revPercent":  6.3, "qty": 2970, "pgm": 46.2, "buyers": 2100, "pen":  7.4, "weeklyPA":  5.1, "i90PA": 10.2},
+    ],
+    "Korean": [
+        {"sku": 20145, "productName": "Korean BBQ Short Rib (Galbi)",  "division": "Meat & Seafood", "rev": 218000, "revPercent": 15.2, "qty": 2180, "pgm": 28.5, "buyers": 3100, "pen": 12.4, "weeklyPA":  1.2, "i90PA":  2.9},
+        {"sku": 21234, "productName": "Kimchi Napa Cabbage 5lb Jar",   "division": "Pantry",         "rev": 145000, "revPercent": 10.1, "qty": 4830, "pgm": 38.9, "buyers": 2700, "pen": 10.8, "weeklyPA":  4.5, "i90PA":  9.3},
+        {"sku": 22456, "productName": "Gochujang Paste 3kg",           "division": "Pantry",         "rev":  98000, "revPercent":  6.8, "qty": 3267, "pgm": 42.1, "buyers": 2300, "pen":  9.2, "weeklyPA":  6.2, "i90PA": 12.8},
+        {"sku": 23678, "productName": "Shin Ramyun 20-pack",           "division": "Snacks",         "rev": 112000, "revPercent":  7.8, "qty": 5600, "pgm": 29.7, "buyers": 2100, "pen":  8.4, "weeklyPA":  3.8, "i90PA":  7.6},
+        {"sku": 24890, "productName": "Chadol Baegi Beef Brisket",     "division": "Meat & Seafood", "rev": 167000, "revPercent": 11.6, "qty": 1670, "pgm": 26.3, "buyers": 1900, "pen":  7.6, "weeklyPA":  1.1, "i90PA":  2.4},
+    ],
+    "Vietnamese": [
+        {"sku": 31234, "productName": "Pho Beef Broth Concentrate",    "division": "Pantry",         "rev": 134000, "revPercent": 11.2, "qty": 4467, "pgm": 39.4, "buyers": 2800, "pen": 12.8, "weeklyPA":  5.6, "i90PA": 11.3},
+        {"sku": 32456, "productName": "Banh Cuon Rice Noodle Kit",     "division": "Pantry",         "rev":  89000, "revPercent":  7.4, "qty": 4450, "pgm": 36.7, "buyers": 2400, "pen": 11.0, "weeklyPA":  4.2, "i90PA":  8.9},
+        {"sku": 33678, "productName": "Fish Sauce Phu Quoc Premium",   "division": "Pantry",         "rev":  76000, "revPercent":  6.3, "qty": 3800, "pgm": 43.5, "buyers": 2100, "pen":  9.6, "weeklyPA":  7.4, "i90PA": 14.8},
+        {"sku": 34890, "productName": "Fresh Lemongrass 3-pack",       "division": "Produce",        "rev":  45000, "revPercent":  3.8, "qty": 4500, "pgm": 41.8, "buyers": 1900, "pen":  8.7, "weeklyPA":  8.9, "i90PA": 17.2},
+        {"sku": 35012, "productName": "Banh Mi Bread Frozen 6-pack",   "division": "Frozen",         "rev":  67000, "revPercent":  5.6, "qty": 2233, "pgm": 34.2, "buyers": 1700, "pen":  7.8, "weeklyPA":  3.1, "i90PA":  6.8},
+    ],
+    "Japanese": [
+        {"sku": 41234, "productName": "Wagyu Ground Beef 1lb",          "division": "Meat & Seafood", "rev": 198000, "revPercent": 13.7, "qty": 1980, "pgm": 31.2, "buyers": 2500, "pen": 11.8, "weeklyPA":  1.0, "i90PA":  2.3},
+        {"sku": 42456, "productName": "White Miso Paste 2.2lb",         "division": "Pantry",         "rev":  89000, "revPercent":  6.2, "qty": 2967, "pgm": 42.6, "buyers": 2200, "pen": 10.4, "weeklyPA":  5.9, "i90PA": 12.1},
+        {"sku": 43678, "productName": "Sushi Rice Nishiki 15lb",        "division": "Pantry",         "rev": 145000, "revPercent": 10.0, "qty": 4833, "pgm": 35.4, "buyers": 2000, "pen":  9.5, "weeklyPA":  3.2, "i90PA":  6.7},
+        {"sku": 44890, "productName": "Dashi Stock Powder 500g",        "division": "Pantry",         "rev":  67000, "revPercent":  4.6, "qty": 2233, "pgm": 46.8, "buyers": 1800, "pen":  8.5, "weeklyPA":  7.8, "i90PA": 15.9},
+        {"sku": 45012, "productName": "Japanese Ramen Noodle Kit 4-pk", "division": "Snacks",         "rev":  78000, "revPercent":  5.4, "qty": 3900, "pgm": 33.7, "buyers": 1650, "pen":  7.8, "weeklyPA":  4.1, "i90PA":  8.3},
+    ],
+    "Filipino": [
+        {"sku": 51234, "productName": "Pork Belly Lechon Seasoned",    "division": "Meat & Seafood", "rev": 178000, "revPercent": 14.3, "qty": 1780, "pgm": 29.6, "buyers": 2400, "pen": 12.6, "weeklyPA":  1.1, "i90PA":  2.5},
+        {"sku": 52456, "productName": "Banana Ketchup Jufran 3-pack",  "division": "Pantry",         "rev":  54000, "revPercent":  4.3, "qty": 2700, "pgm": 45.2, "buyers": 2100, "pen": 11.0, "weeklyPA":  8.3, "i90PA": 16.7},
+        {"sku": 53678, "productName": "Pancit Canton Noodles 16-pack", "division": "Snacks",         "rev":  89000, "revPercent":  7.2, "qty": 4450, "pgm": 33.4, "buyers": 1900, "pen":  9.9, "weeklyPA":  4.6, "i90PA":  9.3},
+        {"sku": 54890, "productName": "Coconut Vinegar Datu Puti 1L",  "division": "Pantry",         "rev":  45000, "revPercent":  3.6, "qty": 2250, "pgm": 42.8, "buyers": 1700, "pen":  8.9, "weeklyPA":  7.5, "i90PA": 15.1},
+        {"sku": 55012, "productName": "Bagoong Shrimp Paste 16oz",     "division": "Pantry",         "rev":  67000, "revPercent":  5.4, "qty": 3350, "pgm": 38.7, "buyers": 1550, "pen":  8.1, "weeklyPA":  6.2, "i90PA": 12.4},
+    ],
+    "Indian": [
+        {"sku": 61234, "productName": "Basmati Rice Extra Long 20lb",   "division": "Pantry",         "rev": 245000, "revPercent": 16.2, "qty": 6125, "pgm": 33.8, "buyers": 3200, "pen": 13.4, "weeklyPA":  2.8, "i90PA":  5.7},
+        {"sku": 62456, "productName": "Ghee Amul Clarified Butter 1kg", "division": "Dairy",          "rev": 134000, "revPercent":  8.9, "qty": 2233, "pgm": 41.2, "buyers": 2700, "pen": 11.3, "weeklyPA":  5.4, "i90PA": 10.9},
+        {"sku": 63678, "productName": "Red Lentils Masoor Dal 4lb",     "division": "Pantry",         "rev":  89000, "revPercent":  5.9, "qty": 2970, "pgm": 38.6, "buyers": 2400, "pen": 10.1, "weeklyPA":  6.7, "i90PA": 13.5},
+        {"sku": 64890, "productName": "Garam Masala Spice Blend 14oz",  "division": "Pantry",         "rev":  67000, "revPercent":  4.4, "qty": 3350, "pgm": 47.3, "buyers": 2100, "pen":  8.8, "weeklyPA":  8.9, "i90PA": 17.8},
+        {"sku": 65012, "productName": "Paneer Fresh 14oz",              "division": "Dairy",          "rev": 112000, "revPercent":  7.4, "qty": 3733, "pgm": 36.4, "buyers": 1900, "pen":  8.0, "weeklyPA":  4.3, "i90PA":  8.6},
+    ],
+}
