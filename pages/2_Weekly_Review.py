@@ -17,7 +17,7 @@ ethnicity = render_ethnicity_filter(label_overrides={"Total": "Company"})
 scale = get_scale(ethnicity)
 
 # ─── Week picker ──────────────────────────────────────────────────────────────
-today = date(2026, 5, 18)
+today = date.today()
 # Snap to previous Sunday
 days_since_sunday = (today.weekday() + 1) % 7
 default_sunday = today - timedelta(days=days_since_sunday)
