@@ -1,22 +1,19 @@
-"""
-Database connection and query helpers for the Sayweee DuckDB cloud instance.
-
-Usage pattern in any page:
-    from data.db import query_df
-
-    df = query_df("""
-        SELECT order_day, SUM(sub_total) AS revenue
-        FROM metrics.order_product
-        WHERE order_day >= CURRENT_DATE - INTERVAL 30 DAY
-        GROUP BY order_day
-        ORDER BY order_day
-    """)
-    st.dataframe(df)
-
-Connection is cached at the Streamlit resource level (shared across all reruns).
-Query results are cached for `ttl` seconds (default 300 = 5 min) to avoid
-hammering the DB on every interaction.
-"""
+# Database connection and query helpers for the Sayweee DuckDB cloud instance.
+#
+# Usage pattern in any page:
+#
+#   from data.db import query_df
+#
+#   df = query_df(
+#       "SELECT order_day, SUM(sub_total) AS revenue"
+#       " FROM metrics.order_product"
+#       " WHERE order_day >= CURRENT_DATE - INTERVAL 30 DAY"
+#       " GROUP BY order_day ORDER BY order_day"
+#   )
+#   st.dataframe(df)
+#
+# Connection is cached at the Streamlit resource level (shared across reruns).
+# Query results are cached for ttl seconds (default 300 = 5 min).
 
 import streamlit as st
 import pandas as pd
