@@ -90,34 +90,154 @@ if "wr_expanded_cat_key" not in st.session_state:
     st.session_state.wr_expanded_cat_key = None
 
 # ─── KPI calculations ─────────────────────────────────────────────────────────
-kpis = WEEKLY_REVIEW_DATA["weeklyKPIs"]
-m0  = _week_multiplier(week_idx, 0)
-m1  = _week_multiplier(week_idx, 1)
-m2  = _week_multiplier(week_idx, 2)
-m3  = _week_multiplier(week_idx, 3)
-
-def _kv(field, sub):
-    v = kpis.get(field, {})
-    if isinstance(v, dict):
-        return v.get(sub, 0)
-    return v
-
-total_bookings_cw = round(_kv("totalBookings", "current") * scale["revenue"] * m0)
-total_bookings_pw = round(_kv("totalBookings", "previous") * scale["revenue"] * m1)
-total_revenue_cw  = round(_kv("totalRevenue",  "current") * scale["revenue"] * m0)
-total_revenue_pw  = round(_kv("totalRevenue",  "previous") * scale["revenue"] * m1)
-all_users_cw      = round(_kv("activeUsers",   "current") * scale["volume"]  * m2)
-all_users_pw      = round(_kv("activeUsers",   "previous") * scale["volume"] * m3)
-new_users_cw      = round(_kv("newUsers",      "current") * scale["volume"]  * m2)
-new_users_pw      = round(_kv("newUsers",      "previous") * scale["volume"] * m3)
 
 def _wow(cw, pw):
     return round((cw - pw) / pw * 100, 1) if pw else 0.0
+
+# ── Live data (DuckDB) ────────────────────────────────────────────────────────
+_WEEKLY_METRICS_SQL = """
+WITH eth_booking AS (
+    SELECT
+        order_week AS week,
+        'Booking' AS type,
+        ethnicity_user,
+        COUNT(DISTINCT buyer_id) AS all_buyer_cnt,
+        COUNT(DISTINCT CASE WHEN daily_new_users_flag_order = 1 THEN buyer_id END) AS new_buyer_cnt,
+        SUM(sub_total) AS value
+    FROM metrics.order_product
+    WHERE order_day >= DATE_TRUNC('week', CURRENT_DATE + 1) - 8 - 12 * 7
+      AND order_day <= DATE_TRUNC('week', CURRENT_DATE + 1) - 2
+      AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
+      AND sales_region_title NOT LIKE '%MG%'
+    GROUP BY 1,2,3
+),
+eth_revenue AS (
+    SELECT
+        delivery_week AS week,
+        'Revenue' AS type,
+        ethnicity_user,
+        NULL AS all_buyer_cnt,
+        NULL AS new_buyer_cnt,
+        SUM(sub_total) AS value
+    FROM metrics.order_product
+    WHERE delivery_day >= DATE_TRUNC('week', CURRENT_DATE + 1) - 8 - 12 * 7
+      AND delivery_day <= DATE_TRUNC('week', CURRENT_DATE + 1) - 2
+      AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
+      AND sales_region_title NOT LIKE '%MG%'
+    GROUP BY 1,2,3
+),
+company_booking AS (
+    SELECT order_week AS week, 'Booking' AS type, 'Company' AS ethnicity_user,
+           COUNT(DISTINCT buyer_id) AS all_buyer_cnt,
+           COUNT(DISTINCT CASE WHEN daily_new_users_flag_order = 1 THEN buyer_id END) AS new_buyer_cnt,
+           SUM(sub_total) AS value
+    FROM metrics.order_product
+    WHERE order_day >= DATE_TRUNC('week', CURRENT_DATE + 1) - 8 - 12 * 7
+      AND order_day <= DATE_TRUNC('week', CURRENT_DATE + 1) - 2
+      AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
+      AND sales_region_title NOT LIKE '%MG%'
+    GROUP BY 1, 2, 3
+),
+company_revenue AS (
+    SELECT delivery_week AS week, 'Revenue' AS type, 'Company' AS ethnicity_user,
+           NULL AS all_buyer_cnt,
+           NULL AS new_buyer_cnt,
+           SUM(sub_total) AS value
+    FROM metrics.order_product
+    WHERE delivery_day >= DATE_TRUNC('week', CURRENT_DATE + 1) - 8 - 12 * 7
+      AND delivery_day <= DATE_TRUNC('week', CURRENT_DATE + 1) - 2
+      AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
+      AND sales_region_title NOT LIKE '%MG%'
+    GROUP BY 1, 2, 3
+),
+final AS (
+    SELECT * FROM eth_booking
+    UNION ALL SELECT * FROM eth_revenue
+    UNION ALL SELECT * FROM company_booking
+    UNION ALL SELECT * FROM company_revenue
+)
+SELECT * FROM final ORDER BY 1,2,3
+"""
+
+@st.cache_data(ttl=300, show_spinner="Loading weekly metrics...")
+def _fetch_weekly_metrics():
+    from data.db import query_df
+    return query_df(_WEEKLY_METRICS_SQL)
+
+_ETHNICITY_TO_DB = {
+    "Total": "Company", "Company": "Company",
+    "Chinese": "Chinese", "Korean": "Korean", "Vietnamese": "Vietnamese",
+    "Japanese": "Japanese", "Filipino": "Filipino", "Indian": "Indian",
+}
+
+_live_data_source = None
+try:
+    df_m = _fetch_weekly_metrics()
+    db_eth = _ETHNICITY_TO_DB.get(ethnicity, "Company")
+    df_eth = df_m[df_m["ethnicity_user"] == db_eth].copy()
+    df_eth["week_date"] = pd.to_datetime(df_eth["week"]).dt.date
+
+    # DB weeks are Monday-based; map selected Sunday → following Monday
+    target_monday = week_start + timedelta(days=1)
+    weeks_sorted = sorted(df_eth["week_date"].unique())
+
+    if target_monday in weeks_sorted:
+        cw_week = target_monday
+        idx = weeks_sorted.index(cw_week)
+        pw_week = weeks_sorted[idx - 1] if idx > 0 else None
+    elif weeks_sorted:
+        cw_week = weeks_sorted[-1]
+        pw_week = weeks_sorted[-2] if len(weeks_sorted) >= 2 else None
+    else:
+        cw_week = pw_week = None
+
+    def _sum(wk, typ, col):
+        if wk is None:
+            return 0.0
+        sub = df_eth[(df_eth["week_date"] == wk) & (df_eth["type"] == typ)]
+        return float(sub[col].fillna(0).sum())
+
+    if cw_week:
+        total_bookings_cw = _sum(cw_week, "Booking", "value")
+        total_bookings_pw = _sum(pw_week, "Booking", "value")
+        total_revenue_cw  = _sum(cw_week, "Revenue", "value")
+        total_revenue_pw  = _sum(pw_week, "Revenue", "value")
+        all_users_cw      = int(_sum(cw_week, "Booking", "all_buyer_cnt"))
+        all_users_pw      = int(_sum(pw_week, "Booking", "all_buyer_cnt"))
+        new_users_cw      = int(_sum(cw_week, "Booking", "new_buyer_cnt"))
+        new_users_pw      = int(_sum(pw_week, "Booking", "new_buyer_cnt"))
+        _live_data_source = f"🟢 Live · CW: week of {cw_week}" + (f"  |  PW: week of {pw_week}" if pw_week else "")
+    else:
+        raise ValueError("No weeks found in live data")
+
+except Exception as _live_err:
+    # ── Fallback: mock data with week multiplier ──────────────────────────────
+    kpis = WEEKLY_REVIEW_DATA["weeklyKPIs"]
+    m0 = _week_multiplier(week_idx, 0)
+    m1 = _week_multiplier(week_idx, 1)
+    m2 = _week_multiplier(week_idx, 2)
+    m3 = _week_multiplier(week_idx, 3)
+
+    def _kv(field, sub):
+        v = kpis.get(field, {})
+        return v.get(sub, 0) if isinstance(v, dict) else v
+
+    total_bookings_cw = round(_kv("totalBookings", "current") * scale["revenue"] * m0)
+    total_bookings_pw = round(_kv("totalBookings", "previous") * scale["revenue"] * m1)
+    total_revenue_cw  = round(_kv("totalRevenue",  "current") * scale["revenue"] * m0)
+    total_revenue_pw  = round(_kv("totalRevenue",  "previous") * scale["revenue"] * m1)
+    all_users_cw      = round(_kv("activeUsers",   "current") * scale["volume"]  * m2)
+    all_users_pw      = round(_kv("activeUsers",   "previous") * scale["volume"] * m3)
+    new_users_cw      = round(_kv("newUsers",      "current") * scale["volume"]  * m2)
+    new_users_pw      = round(_kv("newUsers",      "previous") * scale["volume"] * m3)
+    _live_data_source = f"🔵 Mock data  (live error: {_live_err})"
 
 bk_wow  = _wow(total_bookings_cw, total_bookings_pw)
 rev_wow = _wow(total_revenue_cw,  total_revenue_pw)
 usr_wow = _wow(all_users_cw,      all_users_pw)
 nu_wow  = _wow(new_users_cw,      new_users_pw)
+
+st.caption(_live_data_source)
 
 # ─── 4 KPI Cards ──────────────────────────────────────────────────────────────
 st.markdown("---")
