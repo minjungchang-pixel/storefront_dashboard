@@ -1,3 +1,4 @@
+from typing import Optional
 import streamlit as st
 from data.mock_data import ETHNICITIES, ETHNICITY_SCALES
 
@@ -8,7 +9,7 @@ def init_ethnicity():
         st.session_state.ethnicity = "Total"
 
 
-def render_ethnicity_filter(label_overrides: dict | None = None) -> str:
+def render_ethnicity_filter(label_overrides: Optional[dict] = None) -> str:
     """
     Render a horizontal radio bar for ethnicity selection.
     Returns the currently selected ethnicity string.
@@ -33,7 +34,7 @@ def render_ethnicity_filter(label_overrides: dict | None = None) -> str:
     return selected_eth
 
 
-def get_scale(ethnicity: str | None = None) -> dict:
+def get_scale(ethnicity: Optional[str] = None) -> dict:
     """Return the scale dict for the given (or current session) ethnicity."""
     eth = ethnicity or st.session_state.get("ethnicity", "Total")
     return ETHNICITY_SCALES[eth]
