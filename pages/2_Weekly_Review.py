@@ -19,8 +19,9 @@ scale = get_scale(ethnicity)
 # ─── Week picker ──────────────────────────────────────────────────────────────
 today = date.today()
 # Snap to previous Sunday
-days_since_sunday = (today.weekday() + 1) % 7 - 7
-default_sunday = today - timedelta(days=days_since_sunday)
+days_since_sunday = (today.weekday() + 1) % 7
+current_sunday = today - timedelta(days=days_since_sunday)
+default_sunday = current_sunday - timedelta(days=7)
 
 selected_date = st.date_input("Select week (Sunday start)", value=default_sunday)
 # Snap to nearest Sunday
