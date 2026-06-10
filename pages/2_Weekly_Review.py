@@ -353,45 +353,50 @@ elif active_kpi == "revenue":
         bar_col, line_col = "revenue", "gm"
 
 elif user_panel == "active":
-    chart_title = "Daily Active Users & GM Trend"
-    bar_label, line_label = "Active Buyers", "GM%"
+    chart_title = "Daily Active Users Trend"
+    bar_label = "Active Buyers"
     if _df_trend_raw is not None:
-        df_trend = _df_trend_raw[_df_trend_raw["type"] == "Booking"][["day_str", "all_buyer_cnt", "gm"]].rename(
+        df_trend = _df_trend_raw[_df_trend_raw["type"] == "Booking"][["day_str", "all_buyer_cnt"]].rename(
             columns={"day_str": "date", "all_buyer_cnt": "activeUsers"})
-        bar_col, line_col = "activeUsers", "gm"
+        bar_col = "activeUsers"
     else:
         df_trend = pd.DataFrame(WEEKLY_DAILY_ACTIVE_USERS_TREND)
-        bar_col, line_col = "activeUsers", "gm"
-        if "gm" not in df_trend.columns:
-            df_trend["gm"] = df_trend.get("retention", 0)
+        bar_col = "activeUsers"
+    line_col = None
 
 elif user_panel == "new":
-    chart_title = "Daily New Users & GM Trend"
-    bar_label, line_label = "New Buyers", "GM%"
+    chart_title = "Daily New Users Trend"
+    bar_label = "New Buyers"
     if _df_trend_raw is not None:
-        df_trend = _df_trend_raw[_df_trend_raw["type"] == "Booking"][["day_str", "new_buyer_cnt", "gm"]].rename(
+        df_trend = _df_trend_raw[_df_trend_raw["type"] == "Booking"][["day_str", "new_buyer_cnt"]].rename(
             columns={"day_str": "date", "new_buyer_cnt": "newUsers"})
-        bar_col, line_col = "newUsers", "gm"
+        bar_col = "newUsers"
     else:
         df_trend = pd.DataFrame(WEEKLY_DAILY_NEW_USERS_TREND)
-        bar_col, line_col = "newUsers", "gm"
-        if "gm" not in df_trend.columns:
-            df_trend["gm"] = df_trend.get("conversion", 0)
+        bar_col = "newUsers"
+    line_col = None
 
 if df_trend is not None and not df_trend.empty:
-    fig_trend = make_subplots(specs=[[{"secondary_y": True}]])
-    fig_trend.add_trace(
-        go.Bar(name=bar_label, x=df_trend["date"], y=df_trend[bar_col], marker_color="#1565c0"),
-        secondary_y=False,
-    )
-    fig_trend.add_trace(
-        go.Scatter(name=line_label, x=df_trend["date"], y=df_trend[line_col],
-                   mode="lines+markers", marker_color="#d32f2f"),
-        secondary_y=True,
-    )
-    fig_trend.update_layout(title=chart_title, height=300, legend=dict(orientation="h", y=-0.2))
-    fig_trend.update_yaxes(title_text=bar_label, secondary_y=False)
-    fig_trend.update_yaxes(title_text=line_label, ticksuffix="%", secondary_y=True)
+    if line_col:
+        # Booking / Revenue: bar + GM% line on secondary axis
+        fig_trend = make_subplots(specs=[[{"secondary_y": True}]])
+        fig_trend.add_trace(
+            go.Bar(name=bar_label, x=df_trend["date"], y=df_trend[bar_col], marker_color="#1565c0"),
+            secondary_y=False,
+        )
+        fig_trend.add_trace(
+            go.Scatter(name=line_label, x=df_trend["date"], y=df_trend[line_col],
+                       mode="lines+markers", marker_color="#d32f2f"),
+            secondary_y=True,
+        )
+        fig_trend.update_layout(title=chart_title, height=300, legend=dict(orientation="h", y=-0.2))
+        fig_trend.update_yaxes(title_text=bar_label, secondary_y=False)
+        fig_trend.update_yaxes(title_text=line_label, ticksuffix="%", secondary_y=True)
+    else:
+        # Active / New Users: bar only
+        fig_trend = go.Figure()
+        fig_trend.add_trace(go.Bar(name=bar_label, x=df_trend["date"], y=df_trend[bar_col], marker_color="#1565c0"))
+        fig_trend.update_layout(title=chart_title, height=300, yaxis_title=bar_label)
     st.plotly_chart(fig_trend, use_container_width=True)
 
 # ─── Active Users Panel ────────────────────────────────────────────────────────
