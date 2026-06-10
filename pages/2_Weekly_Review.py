@@ -251,41 +251,147 @@ with c4:
         st.session_state.wr_user_panel  = "new" if st.session_state.wr_user_panel != "new" else None
         st.session_state.wr_active_kpi  = None
 
+# ─── Daily trend data (live) ──────────────────────────────────────────────────
+@st.cache_data(ttl=300, show_spinner="Loading daily trend...")
+def _fetch_daily_trend(week_sunday_str: str):
+    """Fetch daily booking/revenue/gm for the 7 days of the selected week (Sun–Sat)."""
+    from data.db import query_df
+    sql = f"""
+    WITH
+    eth_booking AS (
+        SELECT order_day AS day, 'Booking' AS type, ethnicity_user,
+               COUNT(DISTINCT buyer_id) AS all_buyer_cnt,
+               COUNT(DISTINCT CASE WHEN daily_new_users_flag_order = 1 THEN buyer_id END) AS new_buyer_cnt,
+               SUM(sub_total) AS value,
+               1.0 * SUM(gm_margin) / NULLIF(SUM(gm_base), 0) * 100 AS gm
+        FROM metrics.order_product
+        WHERE order_day BETWEEN DATE '{week_sunday_str}' AND DATE '{week_sunday_str}' + 6
+          AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
+          AND sales_region_title NOT LIKE '%MG%'
+        GROUP BY 1,2,3
+    ),
+    eth_revenue AS (
+        SELECT delivery_day AS day, 'Revenue' AS type, ethnicity_user,
+               NULL AS all_buyer_cnt, NULL AS new_buyer_cnt,
+               SUM(sub_total) AS value,
+               1.0 * SUM(gm_margin) / NULLIF(SUM(gm_base), 0) * 100 AS gm
+        FROM metrics.order_product
+        WHERE delivery_day BETWEEN DATE '{week_sunday_str}' AND DATE '{week_sunday_str}' + 6
+          AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
+          AND sales_region_title NOT LIKE '%MG%'
+        GROUP BY 1,2,3
+    ),
+    company_booking AS (
+        SELECT order_day AS day, 'Booking' AS type, 'Company' AS ethnicity_user,
+               COUNT(DISTINCT buyer_id) AS all_buyer_cnt,
+               COUNT(DISTINCT CASE WHEN daily_new_users_flag_order = 1 THEN buyer_id END) AS new_buyer_cnt,
+               SUM(sub_total) AS value,
+               1.0 * SUM(gm_margin) / NULLIF(SUM(gm_base), 0) * 100 AS gm
+        FROM metrics.order_product
+        WHERE order_day BETWEEN DATE '{week_sunday_str}' AND DATE '{week_sunday_str}' + 6
+          AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
+          AND sales_region_title NOT LIKE '%MG%'
+        GROUP BY 1,2,3
+    ),
+    company_revenue AS (
+        SELECT delivery_day AS day, 'Revenue' AS type, 'Company' AS ethnicity_user,
+               NULL AS all_buyer_cnt, NULL AS new_buyer_cnt,
+               SUM(sub_total) AS value,
+               1.0 * SUM(gm_margin) / NULLIF(SUM(gm_base), 0) * 100 AS gm
+        FROM metrics.order_product
+        WHERE delivery_day BETWEEN DATE '{week_sunday_str}' AND DATE '{week_sunday_str}' + 6
+          AND order_biz_type NOT IN ('MG', 'dashmart', 'B2B', 'tiktok', 'temu')
+          AND sales_region_title NOT LIKE '%MG%'
+        GROUP BY 1,2,3
+    )
+    SELECT * FROM eth_booking
+    UNION ALL SELECT * FROM eth_revenue
+    UNION ALL SELECT * FROM company_booking
+    UNION ALL SELECT * FROM company_revenue
+    ORDER BY 1,2,3
+    """
+    return query_df(sql)
+
+# Try fetching live daily data for the selected week
+_df_trend_raw = None
+try:
+    _df_trend_raw = _fetch_daily_trend(str(week_start))
+    _db_eth = _ETHNICITY_TO_DB.get(ethnicity, "Company")
+    _df_trend_raw = _df_trend_raw[_df_trend_raw["ethnicity_user"] == _db_eth].copy()
+    _df_trend_raw["day"] = pd.to_datetime(_df_trend_raw["day"]).dt.date
+    _df_trend_raw["day_str"] = _df_trend_raw["day"].apply(lambda d: d.strftime("%m/%d"))
+except Exception:
+    _df_trend_raw = None
+
 # ─── KPI Trend Chart ──────────────────────────────────────────────────────────
-active_kpi  = st.session_state.wr_active_kpi
-user_panel  = st.session_state.wr_user_panel
+active_kpi = st.session_state.wr_active_kpi
+user_panel = st.session_state.wr_user_panel
+
+df_trend = None
+bar_col = line_col = bar_label = line_label = chart_title = None
 
 if active_kpi == "bookings":
-    trend_data  = WEEKLY_DAILY_BOOKING_TREND
-    bar_col, line_col = "booking", "gm"
-    bar_label, line_label = "Daily Booking ($)", "GM%"
     chart_title = "Booking & Gross Margin Trend"
-elif active_kpi == "revenue":
-    trend_data  = WEEKLY_DAILY_REVENUE_TREND
-    bar_col, line_col = "revenue", "gm"
-    bar_label, line_label = "Daily Revenue ($)", "GM%"
-    chart_title = "Revenue & Gross Margin Trend"
-elif user_panel == "active":
-    trend_data  = WEEKLY_DAILY_ACTIVE_USERS_TREND
-    bar_col, line_col = "activeUsers", "retention"
-    bar_label, line_label = "Active Users", "Retention %"
-    chart_title = "Daily Active Users Trend"
-elif user_panel == "new":
-    trend_data  = WEEKLY_DAILY_NEW_USERS_TREND
-    bar_col, line_col = "newUsers", "conversion"
-    bar_label, line_label = "New Users", "Conversion %"
-    chart_title = "Daily New Users Trend"
-else:
-    trend_data = None
+    bar_label, line_label = "Daily Booking ($)", "GM%"
+    if _df_trend_raw is not None:
+        df_trend = _df_trend_raw[_df_trend_raw["type"] == "Booking"][["day_str", "value", "gm"]].rename(
+            columns={"day_str": "date", "value": "booking"})
+        bar_col, line_col = "booking", "gm"
+    else:
+        df_trend = pd.DataFrame(WEEKLY_DAILY_BOOKING_TREND)
+        bar_col, line_col = "booking", "gm"
 
-if trend_data:
-    df_trend = pd.DataFrame(trend_data)
+elif active_kpi == "revenue":
+    chart_title = "Revenue & Gross Margin Trend"
+    bar_label, line_label = "Daily Revenue ($)", "GM%"
+    if _df_trend_raw is not None:
+        df_trend = _df_trend_raw[_df_trend_raw["type"] == "Revenue"][["day_str", "value", "gm"]].rename(
+            columns={"day_str": "date", "value": "revenue"})
+        bar_col, line_col = "revenue", "gm"
+    else:
+        df_trend = pd.DataFrame(WEEKLY_DAILY_REVENUE_TREND)
+        bar_col, line_col = "revenue", "gm"
+
+elif user_panel == "active":
+    chart_title = "Daily Active Users & GM Trend"
+    bar_label, line_label = "Active Buyers", "GM%"
+    if _df_trend_raw is not None:
+        df_trend = _df_trend_raw[_df_trend_raw["type"] == "Booking"][["day_str", "all_buyer_cnt", "gm"]].rename(
+            columns={"day_str": "date", "all_buyer_cnt": "activeUsers"})
+        bar_col, line_col = "activeUsers", "gm"
+    else:
+        df_trend = pd.DataFrame(WEEKLY_DAILY_ACTIVE_USERS_TREND)
+        bar_col, line_col = "activeUsers", "gm"
+        if "gm" not in df_trend.columns:
+            df_trend["gm"] = df_trend.get("retention", 0)
+
+elif user_panel == "new":
+    chart_title = "Daily New Users & GM Trend"
+    bar_label, line_label = "New Buyers", "GM%"
+    if _df_trend_raw is not None:
+        df_trend = _df_trend_raw[_df_trend_raw["type"] == "Booking"][["day_str", "new_buyer_cnt", "gm"]].rename(
+            columns={"day_str": "date", "new_buyer_cnt": "newUsers"})
+        bar_col, line_col = "newUsers", "gm"
+    else:
+        df_trend = pd.DataFrame(WEEKLY_DAILY_NEW_USERS_TREND)
+        bar_col, line_col = "newUsers", "gm"
+        if "gm" not in df_trend.columns:
+            df_trend["gm"] = df_trend.get("conversion", 0)
+
+if df_trend is not None and not df_trend.empty:
     fig_trend = make_subplots(specs=[[{"secondary_y": True}]])
-    fig_trend.add_trace(go.Bar(name=bar_label, x=df_trend["date"], y=df_trend[bar_col], marker_color="#1565c0"), secondary_y=False)
-    fig_trend.add_trace(go.Scatter(name=line_label, x=df_trend["date"], y=df_trend[line_col], mode="lines+markers", marker_color="#d32f2f"), secondary_y=True)
+    fig_trend.add_trace(
+        go.Bar(name=bar_label, x=df_trend["date"], y=df_trend[bar_col], marker_color="#1565c0"),
+        secondary_y=False,
+    )
+    fig_trend.add_trace(
+        go.Scatter(name=line_label, x=df_trend["date"], y=df_trend[line_col],
+                   mode="lines+markers", marker_color="#d32f2f"),
+        secondary_y=True,
+    )
     fig_trend.update_layout(title=chart_title, height=300, legend=dict(orientation="h", y=-0.2))
     fig_trend.update_yaxes(title_text=bar_label, secondary_y=False)
-    fig_trend.update_yaxes(title_text=line_label, secondary_y=True)
+    fig_trend.update_yaxes(title_text=line_label, ticksuffix="%", secondary_y=True)
     st.plotly_chart(fig_trend, use_container_width=True)
 
 # ─── Active Users Panel ────────────────────────────────────────────────────────
